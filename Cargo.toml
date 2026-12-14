@@ -6,7 +6,7 @@ rust-version = "1.88"
 description = "Parallel file and directory checksums, manifests, and duplicate discovery"
 license = "Apache-2.0"
 repository = "https://github.com/BatchRouter/HashWiz"
-homepage = "https://batchrouter.github.io/DocWiz/hashwiz/"
+homepage = "https://batchrouter.github.io/HashWiz/"
 categories = ["command-line-utilities", "filesystem"]
 
 [workspace]
