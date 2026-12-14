@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/hashwiz.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/product.css">
+  <!-- wiz:assets -->
+  <link rel="stylesheet" href="./assets/wiz-shell.css">
+  <!-- /wiz:assets -->
+  <!-- wiz:seo -->
+  <title>HashWiz | File Checksums and Duplicate Reports</title>
+  <meta name="description" content="Calculate BLAKE3 or SHA-256 digests, verify portable manifests and find identical file contents with HashWiz.">
+  <link rel="canonical" href="https://batchrouter.github.io/HashWiz/">
+  <meta name="robots" content="max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HashWiz">
+  <meta property="og:title" content="HashWiz | File Checksums and Duplicate Reports">
+  <meta property="og:description" content="Calculate BLAKE3 or SHA-256 digests, verify portable manifests and find identical file contents with HashWiz.">
+  <meta property="og:url" content="https://batchrouter.github.io/HashWiz/">
+  <meta property="og:image" content="https://batchrouter.github.io/HashWiz/assets/social-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="HashWiz creates and verifies file checksums and detects identical files.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="HashWiz | File Checksums and Duplicate Reports">
+  <meta name="twitter:description" content="Calculate BLAKE3 or SHA-256 digests, verify portable manifests and find identical file contents with HashWiz.">
+  <meta name="twitter:image" content="https://batchrouter.github.io/HashWiz/assets/social-card.png">
+  <meta name="twitter:image:alt" content="HashWiz creates and verifies file checksums and detects identical files.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "url": "https://batchrouter.github.io/HashWiz/",
+    "description": "Calculate BLAKE3 or SHA-256 digests, verify portable manifests and find identical file contents with HashWiz.",
+    "publisher": {
+      "@type": "Organization",
+      "name": "BatchRouter",
+      "url": "https://batchrouter.com/"
+    },
+    "name": "HashWiz",
+    "image": "https://batchrouter.github.io/HashWiz/assets/social-card.png",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": [
+      "Windows",
+      "macOS",
+      "Linux"
+    ],
+    "offers": {
+      "@type": "Offer",
+      "price": 0
+    }
+  }
+  </script>
+  <!-- /wiz:seo -->
+</head>
+<body data-wiz-product="hashwiz">
+<!-- wiz:header -->
+<header class="wiz-chrome wiz-header" data-wiz-product="hashwiz">
+  <a class="wiz-skip" href="#main">Skip to content</a>
+  <nav class="wiz-frame wiz-nav" aria-label="Main navigation">
+    <a class="wiz-brand" href="./">
+      <img src="./assets/hashwiz.svg" width="32" height="32" alt="">
+      <span>HashWiz</span>
+    </a>
+    <div class="wiz-nav-links">
+      <a href="https://batchrouter.github.io/StartWiz/#downloads">Wiz tools</a>
+      <a href="https://batchrouter.github.io/DocWiz/hashwiz/">Docs</a>
+      <a href="https://github.com/BatchRouter/HashWiz">GitHub</a>
+      <a class="wiz-action" href="#install">Install</a>
+    </div>
+  </nav>
+</header>
+<!-- /wiz:header -->
+<main id="main" tabindex="-1">
+  <section class="hero" aria-labelledby="page-title">
+    <div class="frame hero-grid">
+      <div class="hero-copy">
+        <h1 id="page-title">Hash and verify your files.</h1>
+        <p>Check that a backup or transfer matches its original bytes. Create portable checksum manifests and find exact duplicates across a directory tree.</p>
+        <div class="actions">
+          <a class="button button-primary" href="#install">Install HashWiz</a>
+          <a class="button" href="#usage">See commands</a>
+        </div>
+      </div>
+      <figure class="terminal" aria-label="HashWiz creates and verifies a checksum manifest for two backup files">
+        <figcaption>Verify a two-file backup</figcaption>
+        <pre tabindex="0"><code><span class="prompt">$</span> hashwiz create backup -o checksums.json
+Wrote 2 blake3 checksums to checksums.json.
+
+<span class="prompt">$</span> hashwiz check checksums.json --root backup
+ok  notes.txt
+ok  report.csv
+Checked 2 files using blake3.</code></pre>
+      </figure>
+    </div>
+  </section>
+  <div class="frame">
+    <section class="section" id="usage" aria-labelledby="usage-title">
+      <h2 id="usage-title">Check copies and duplicates</h2>
+      <div class="example-grid">
+        <article class="example">
+          <h3>Compute SHA-256</h3>
+          <p>Hash a file or directory with the algorithm your workflow expects.</p>
+          <pre tabindex="0"><code>hashwiz hash -a sha256 ./backup</code></pre>
+        </article>
+        <article class="example">
+          <h3>Find identical copies</h3>
+          <p>Get exact duplicate groups in a JSON report. The scan reads files without modifying or removing them.</p>
+          <pre tabindex="0"><code>hashwiz duplicates ./backup --json</code></pre>
+        </article>
+      </div>
+      <p><a href="https://batchrouter.github.io/DocWiz/hashwiz/">HashWiz command reference</a></p>
+    </section>
+    <section class="section" aria-labelledby="feature-title">
+      <h2 id="feature-title">Checksums for a whole tree</h2>
+      <div class="feature-grid">
+        <article class="feature">
+          <h3>BLAKE3 and SHA-256</h3>
+          <p>Stream files with either algorithm. HashWiz uses workers across files for directory scans.</p>
+        </article>
+        <article class="feature">
+          <h3>Portable manifests</h3>
+          <p>Record relative paths, file sizes and digests. Verify a moved copy by supplying its new root.</p>
+        </article>
+        <article class="feature">
+          <h3>Exact duplicates</h3>
+          <p>Group same-size files by hash and verify matching candidates byte for byte. Hard-link aliases are counted once.</p>
+        </article>
+      </div>
+    </section>
+    <section class="section" id="install" aria-labelledby="install-title">
+      <h2 id="install-title">Install HashWiz</h2>
+      <p>HashWiz v0.1.0 provides portable builds for Windows, macOS and Linux. The installers verify the release archive against the SHA-256 manifest.</p>
+      <div class="install-grid">
+        <article class="install-card">
+          <h3>Windows x64</h3>
+          <p>Run in 64-bit PowerShell.</p>
+          <pre tabindex="0"><code>Invoke-WebRequest https://batchrouter.github.io/HashWiz/install.ps1 -OutFile install.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 v0.1.0
+&amp; &quot;$env:LOCALAPPDATA\HashWiz\hashwiz.exe&quot; --version</code></pre>
+        </article>
+        <article class="install-card">
+          <h3>macOS and Linux</h3>
+          <p>Run in a POSIX shell with curl. macOS supports Intel and Apple Silicon. Linux packages target x86-64 with glibc.</p>
+          <pre tabindex="0"><code>curl -fsSLo install.sh https://batchrouter.github.io/HashWiz/install.sh
+sh ./install.sh v0.1.0
+&quot;${XDG_BIN_HOME:-$HOME/.local/bin}/hashwiz&quot; --version</code></pre>
+        </article>
+      </div>
+      <p>Add <code>%LOCALAPPDATA%\HashWiz</code> on Windows or <code>${XDG_BIN_HOME:-$HOME/.local/bin}</code> on macOS and Linux to your <code>PATH</code> to use <code>hashwiz</code> by name.</p>
+      <h3 class="notes">Portable archives</h3>
+      <ul class="downloads" role="list">
+        <li><a href="https://github.com/BatchRouter/HashWiz/releases/download/v0.1.0/hashwiz-0.1.0-x86_64-pc-windows-msvc.zip">Windows x64 ZIP</a></li>
+        <li><a href="https://github.com/BatchRouter/HashWiz/releases/download/v0.1.0/hashwiz-0.1.0-x86_64-apple-darwin.tar.gz">macOS Intel tar.gz</a></li>
+        <li><a href="https://github.com/BatchRouter/HashWiz/releases/download/v0.1.0/hashwiz-0.1.0-aarch64-apple-darwin.tar.gz">macOS Apple Silicon tar.gz</a></li>
+        <li><a href="https://github.com/BatchRouter/HashWiz/releases/download/v0.1.0/hashwiz-0.1.0-x86_64-unknown-linux-gnu.tar.gz">Linux x64 tar.gz</a></li>
+        <li><a href="https://github.com/BatchRouter/HashWiz/releases/download/v0.1.0/SHA256SUMS">SHA256SUMS</a></li>
+      </ul>
+      <p>Extract an archive to run <code>hashwiz</code> directly, or <a href="https://github.com/BatchRouter/HashWiz#build-from-source">build HashWiz from source</a>.</p>
+    </section>
+    <section class="section" id="benchmarks" aria-labelledby="benchmarks-title">
+      <h2 id="benchmarks-title">Hashing throughput and worker scaling</h2>
+      <p>On a 256 MiB SHA-256 run, HashWiz matched the CertUtil checksum. On a 384 MiB BLAKE3 tree, the one-worker and eight-worker runs returned the same per-file digests.</p>
+      <div class="study">
+        <figure class="chart">
+          <img src="assets/hash-timings.png" alt="Two comparison plots show median elapsed time and nine individual observations for the native SHA-256 command, HashWiz and both BLAKE3 worker counts." loading="lazy">
+          <figcaption>Medians and individual timings from nine warm runs on Windows 11 and an NTFS volume.</figcaption>
+        </figure>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Benchmark measurements">
+          <table>
+            <caption>Median wall-clock time and throughput</caption>
+            <thead><tr><th scope="col">Workload</th><th scope="col" class="num">Median</th><th scope="col" class="num">MiB/s</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">SHA-256 · CertUtil</th><td class="num">429.5 ms</td><td class="num">596.1</td></tr>
+              <tr><th scope="row">SHA-256 · HashWiz</th><td class="num">317.3 ms</td><td class="num">806.9</td></tr>
+              <tr><th scope="row">BLAKE3 · 1 worker</th><td class="num">333.6 ms</td><td class="num">1,151.1</td></tr>
+              <tr><th scope="row">BLAKE3 · 8 workers</th><td class="num">94.1 ms</td><td class="num">4,081.6</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p>The run used HashWiz 0.1.0, CertUtil 10.0.26100.8115, a Ryzen 5 3600 and a Kingston A2000 NVMe SSD. The timings include process startup and stdout capture.</p>
+      <p class="notes"><a href="https://github.com/BatchRouter/HashWiz#research-and-benchmarks">Method and comparison</a> <a href="https://github.com/BatchRouter/HashWiz/blob/main/benchmarks/windows-ryzen3600.csv">Raw samples</a> <a href="https://github.com/BatchRouter/HashWiz/blob/main/benchmarks/run.py">Fixture and runner</a></p>
+    </section>
+  </div>
+</main>
+<!-- wiz:footer -->
+<footer class="wiz-chrome wiz-footer" data-wiz-product="hashwiz">
+  <div class="wiz-frame wiz-footer-inner">
+    <div class="wiz-footer-identity">
+      <a class="wiz-footer-home" href="https://batchrouter.github.io/StartWiz/#downloads">Wiz tools</a>
+      <p>Made by <a href="https://batchrouter.com">BatchRouter</a></p>
+    </div>
+    <div class="wiz-footer-nav">
+      <nav aria-label="Wiz projects">
+        <ul class="wiz-footer-list" role="list">
+          <li><a href="https://batchrouter.github.io/StartWiz/">StartWiz</a></li>
+          <li><a href="https://batchrouter.github.io/SpaceWiz/">SpaceWiz</a></li>
+          <li><a href="https://batchrouter.github.io/SearchWiz/">SearchWiz</a></li>
+          <li><a href="https://batchrouter.github.io/CopyWiz/">CopyWiz</a></li>
+          <li><a href="https://batchrouter.github.io/ZipWiz/">ZipWiz</a></li>
+          <li><a href="https://batchrouter.github.io/McpWiz/">McpWiz</a></li>
+          <li><a href="https://batchrouter.github.io/CoreWiz/">CoreWiz</a></li>
+          <li><a href="https://batchrouter.github.io/DiskWiz/">DiskWiz</a></li>
+          <li><a href="https://batchrouter.github.io/ApiWiz/">ApiWiz</a></li>
+          <li><a href="https://batchrouter.github.io/GrepWiz/">GrepWiz</a></li>
+          <li><a href="https://batchrouter.github.io/HashWiz/" aria-current="page">HashWiz</a></li>
+          <li><a href="https://batchrouter.github.io/WatchWiz/">WatchWiz</a></li>
+          <li><a href="https://batchrouter.github.io/BenchWiz/">BenchWiz</a></li>
+          <li><a href="https://batchrouter.github.io/DocWiz/">DocWiz</a></li>
+        </ul>
+      </nav>
+      <nav class="wiz-project-links" aria-label="Project links">
+        <ul class="wiz-footer-list" role="list">
+          <li><a href="https://github.com/BatchRouter/HashWiz">Source</a></li>
+          <li><a href="https://github.com/BatchRouter/HashWiz/issues">Report an issue</a></li>
+          <li><a href="https://github.com/BatchRouter/HashWiz/blob/main/LICENSE">License</a></li>
+          <li><a href="./sitemap.xml">Sitemap</a></li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+</footer>
+<!-- /wiz:footer -->
+</body>
+</html>
