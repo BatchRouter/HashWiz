@@ -117,9 +117,6 @@ pub fn scan(paths: &[PathBuf]) -> Result<Vec<ScannedFile>> {
 }
 
 pub fn supported(metadata: &Metadata) -> bool {
-    if !(metadata.is_file() || metadata.is_dir()) {
-        return false;
-    }
     #[cfg(windows)]
     {
         use std::os::windows::fs::MetadataExt;
@@ -128,7 +125,7 @@ pub fn supported(metadata: &Metadata) -> bool {
             return false;
         }
     }
-    true
+    metadata.is_file() || metadata.is_dir()
 }
 
 pub fn display_path(path: &Path) -> Result<String> {
