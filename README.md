@@ -1,20 +1,34 @@
-# HashWiz
+<h1 align="center"><img src="docs/assets/hashwiz.svg" width="48" height="48" alt=""><br>HashWiz</h1>
 
 Hash files and directory trees, verify copies against portable checksum manifests, and find byte-identical duplicates. HashWiz is an open-source command-line tool from [BatchRouter](https://batchrouter.com).
 
-[Documentation](https://batchrouter.github.io/DocWiz/hashwiz/) · [Release downloads](https://github.com/BatchRouter/HashWiz/releases) · [Source](https://github.com/BatchRouter/HashWiz)
+[Product site](https://batchrouter.github.io/HashWiz/) · [Documentation](https://batchrouter.github.io/DocWiz/hashwiz/) · [Release downloads](https://github.com/BatchRouter/HashWiz/releases) · [Source](https://github.com/BatchRouter/HashWiz)
 
 ## Install
 
-The [release page](https://github.com/BatchRouter/HashWiz/releases/tag/v0.1.0) provides the following installers, portable archives, and `SHA256SUMS`.
+The installers download the v0.1.0 portable package and verify its SHA-256 checksum. Use the [release page](https://github.com/BatchRouter/HashWiz/releases/tag/v0.1.0) for release notes and packaged assets.
 
-| Platform | Command after downloading the installer from the release |
-| --- | --- |
-| Windows x64, PowerShell | `./install.ps1 v0.1.0` |
-| Linux x64, POSIX shell | `sh ./install.sh v0.1.0` |
-| macOS Intel or Apple Silicon, POSIX shell | `sh ./install.sh v0.1.0` |
+**Windows x64, 64-bit PowerShell**
 
-Add the installer's destination to your `PATH`. The default is `%LOCALAPPDATA%\HashWiz` on Windows and `${XDG_BIN_HOME:-$HOME/.local/bin}` on Linux and macOS. Run `hashwiz --version` to confirm the installed executable. With Rust installed, you can also run `cargo install --locked --path .` from this checkout.
+```powershell
+Invoke-WebRequest https://batchrouter.github.io/HashWiz/install.ps1 -OutFile install.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 v0.1.0
+& "$env:LOCALAPPDATA\HashWiz\hashwiz.exe" --version
+```
+
+**macOS Intel or Apple Silicon and Linux x64, POSIX shell and curl**
+
+```sh
+curl -fsSLo install.sh https://batchrouter.github.io/HashWiz/install.sh
+sh ./install.sh v0.1.0
+"${XDG_BIN_HOME:-$HOME/.local/bin}/hashwiz" --version
+```
+
+Add `%LOCALAPPDATA%\HashWiz` on Windows or `${XDG_BIN_HOME:-$HOME/.local/bin}` on macOS and Linux to `PATH` to run `hashwiz` by name. With Rust installed, run `cargo install --locked --path .` from a checkout to install into Cargo's binary directory.
+
+**Portable downloads**
+
+[Windows x64 ZIP](https://github.com/BatchRouter/HashWiz/releases/download/v0.1.0/hashwiz-0.1.0-x86_64-pc-windows-msvc.zip) · [macOS Intel tar.gz](https://github.com/BatchRouter/HashWiz/releases/download/v0.1.0/hashwiz-0.1.0-x86_64-apple-darwin.tar.gz) · [macOS Apple Silicon tar.gz](https://github.com/BatchRouter/HashWiz/releases/download/v0.1.0/hashwiz-0.1.0-aarch64-apple-darwin.tar.gz) · [Linux x64 tar.gz](https://github.com/BatchRouter/HashWiz/releases/download/v0.1.0/hashwiz-0.1.0-x86_64-unknown-linux-gnu.tar.gz) · [SHA256SUMS](https://github.com/BatchRouter/HashWiz/releases/download/v0.1.0/SHA256SUMS)
 
 ## Quick start
 
