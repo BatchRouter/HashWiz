@@ -1,0 +1,263 @@
+use std::fs;
+use std::path::Path;
+use std::process::{Command, Output};
+
+use serde_json::{Value, json};
+
+const SHA256_ABC: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+const BLAKE3_ABC: &str = "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85";
+
+fn run(dir: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_hashwiz"))
+        .current_dir(dir)
+        .args(args)
+        .output()
+        .unwrap()
+}
+
+fn report(output: Output, code: i32) -> Value {
+    assert_eq!(
+        output.status.code(),
+        Some(code),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn hashes_files_and_trees_with_both_algorithms() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fs::create_dir(root.join("tree")).unwrap();
+    fs::write(root.join("tree/example.txt"), b"abc").unwrap();
+    fs::write(root.join("tree/empty"), b"").unwrap();
+
+    let result = report(
+        run(
+            root,
+            &["--json", "hash", "tree", "tree/example.txt", "-j", "2"],
+        ),
+        0,
+    );
+    assert_eq!(result["algorithm"], "blake3");
+    let files = result["files"].as_array().unwrap();
+    assert_eq!(files.len(), 2);
+    let example = files.iter().find(|file| file["size"] == 3).unwrap();
+    assert_eq!(example["digest"], BLAKE3_ABC);
+
+    let result = report(
+        run(
+            root,
+            &["hash", "--json", "-a", "sha256", "tree/example.txt"],
+        ),
+        0,
+    );
+    assert_eq!(result["algorithm"], "sha256");
+    assert_eq!(result["files"][0]["digest"], SHA256_ABC);
+    assert_eq!(
+        run(root, &["hash", "tree", "-j", "0"]).status.code(),
+        Some(2)
+    );
+    assert_eq!(run(root, &["hash", "missing"]).status.code(), Some(1));
+}
+
+#[test]
+fn creates_manifest_for_a_single_file() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fs::write(root.join("example.txt"), b"abc").unwrap();
+    let result = report(
+        run(
+            root,
+            &["create", "example.txt", "-o", "checksums.json", "--json"],
+        ),
+        0,
+    );
+    assert_eq!(result["files_written"], 1);
+    let result = report(run(root, &["check", "checksums.json", "--json"]), 0);
+    assert_eq!(
+        result["files"],
+        json!([{"path": "example.txt", "status": "ok"}])
+    );
+}
+
+#[test]
+fn verifies_relocated_manifest_and_reports_all_changed_paths() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fs::create_dir_all(root.join("tree/nested")).unwrap();
+    fs::write(root.join("tree/nested/café file.txt"), b"abc").unwrap();
+    fs::write(root.join("tree/resize"), b"abc").unwrap();
+    fs::write(root.join("tree/deleted"), b"abc").unwrap();
+
+    let args = [
+        "create",
+        "tree",
+        "-o",
+        "tree/checksums.json",
+        "--json",
+        "-a",
+        "sha256",
+    ];
+    let result = report(run(root, &args), 0);
+    assert_eq!(result["files_written"], 3);
+    let original = fs::read(root.join("tree/checksums.json")).unwrap();
+    assert_eq!(run(root, &args).status.code(), Some(1));
+    assert_eq!(
+        original,
+        fs::read(root.join("tree/checksums.json")).unwrap()
+    );
+    let result = report(run(root, &["check", "tree/checksums.json", "--json"]), 0);
+    assert_eq!(result["algorithm"], "sha256");
+    assert_eq!(result["ok"], true);
+    assert_eq!(
+        run(root, &["check", "tree/checksums.json", "-a", "blake3"])
+            .status
+            .code(),
+        Some(1)
+    );
+
+    fs::rename(root.join("tree"), root.join("relocated")).unwrap();
+    fs::rename(
+        root.join("relocated/checksums.json"),
+        root.join("outside.json"),
+    )
+    .unwrap();
+    fs::write(root.join("relocated/nested/café file.txt"), b"abd").unwrap();
+    fs::write(root.join("relocated/resize"), b"abcd").unwrap();
+    fs::remove_file(root.join("relocated/deleted")).unwrap();
+    let result = report(
+        run(
+            root,
+            &["check", "outside.json", "--root", "relocated", "--json"],
+        ),
+        1,
+    );
+    assert_eq!(result["ok"], false);
+    let files = result["files"].as_array().unwrap();
+    assert_eq!(files[0]["status"], "missing");
+    assert_eq!(files[1]["path"], "nested/café file.txt");
+    assert_eq!(files[1]["status"], "digest_mismatch");
+    assert_eq!(files[2]["status"], "size_mismatch");
+}
+
+#[test]
+fn rejects_unsafe_or_malformed_manifest_before_file_checks() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fs::write(root.join("outside"), b"abc").unwrap();
+    fs::create_dir(root.join("tree")).unwrap();
+    for path in [
+        "../outside",
+        "hello/../outside",
+        "./outside",
+        "/outside",
+        "C:/outside",
+        "C:outside",
+        "dir\\outside",
+        "file:stream",
+        "NUL.txt",
+        "folder//file",
+        "trailing.",
+    ] {
+        let manifest = json!({
+            "version": 1,
+            "algorithm": "sha256",
+            "files": [{"path": path, "size": 3, "digest": SHA256_ABC}]
+        });
+        fs::write(root.join("unsafe.json"), manifest.to_string()).unwrap();
+        let output = run(root, &["check", "unsafe.json", "--root", "tree", "--json"]);
+        assert_eq!(output.status.code(), Some(1), "{path}");
+        assert!(output.stdout.is_empty(), "{path}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("invalid portable manifest path"),
+            "{path}"
+        );
+    }
+
+    let record = json!({"path": "one", "size": 3, "digest": SHA256_ABC});
+    let manifest = json!({"version": 1, "algorithm": "sha256", "files": [record, record]});
+    fs::write(root.join("unsafe.json"), manifest.to_string()).unwrap();
+    let output = run(root, &["check", "unsafe.json", "--root", "tree", "--json"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("duplicate manifest path"));
+}
+
+#[test]
+fn excludes_links_from_walks_and_manifest_checks() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fs::create_dir(root.join("tree")).unwrap();
+    fs::create_dir(root.join("outside")).unwrap();
+    fs::write(root.join("outside/secret"), b"abc").unwrap();
+
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(root.join("outside"), root.join("tree/linked")).unwrap();
+    #[cfg(windows)]
+    if let Err(error) =
+        std::os::windows::fs::symlink_dir(root.join("outside"), root.join("tree/linked"))
+    {
+        assert!(matches!(error.raw_os_error(), Some(1314)));
+        // A junction tests the reparse-point boundary without developer-mode privileges.
+        let output = Command::new("cmd.exe")
+            .current_dir(root)
+            .args(["/C", "mklink", "/J", r"tree\linked", "outside"])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+
+    let results = report(run(root, &["hash", "tree", "--json"]), 0);
+    assert_eq!(results["files"], json!([]));
+    assert_eq!(run(root, &["hash", "tree/linked/"]).status.code(), Some(1));
+    let manifest = json!({
+        "version": 1,
+        "algorithm": "sha256",
+        "files": [{"path": "linked/secret", "size": 3, "digest": SHA256_ABC}]
+    });
+    fs::write(root.join("checksums.json"), manifest.to_string()).unwrap();
+    let result = report(
+        run(
+            root,
+            &["check", "checksums.json", "--root", "tree", "--json"],
+        ),
+        1,
+    );
+    assert_eq!(result["files"][0]["status"], "error");
+}
+
+#[test]
+fn finds_separate_identical_files_without_counting_hardlinks() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fs::write(root.join("a"), b"abc").unwrap();
+    fs::hard_link(root.join("a"), root.join("a-alias")).unwrap();
+    fs::write(root.join("b"), b"abc").unwrap();
+    fs::write(root.join("c"), b"abd").unwrap();
+    fs::write(root.join("other-size"), b"zz").unwrap();
+    let result = report(run(root, &["duplicates", ".", "--json", "-j", "3"]), 0);
+    assert_eq!(result["files_scanned"], 5);
+    assert_eq!(result["reclaimable_bytes"], 3);
+    let groups = result["groups"].as_array().unwrap();
+    assert_eq!(groups.len(), 1);
+    assert_eq!(groups[0]["size"], 3);
+    let paths = groups[0]["paths"].as_array().unwrap();
+    assert_eq!(paths.len(), 2);
+    assert!(
+        paths
+            .iter()
+            .any(|path| Path::new(path.as_str().unwrap()).ends_with("a"))
+    );
+    assert!(
+        paths
+            .iter()
+            .any(|path| Path::new(path.as_str().unwrap()).ends_with("b"))
+    );
+    assert_eq!(fs::read(root.join("a-alias")).unwrap(), b"abc");
+    assert_eq!(fs::read(root.join("b")).unwrap(), b"abc");
+}
