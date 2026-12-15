@@ -1,6 +1,6 @@
 [package]
 name = "hashwiz"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.88"
 description = "Parallel file and directory checksums, manifests, and duplicate discovery"
@@ -28,3 +28,6 @@ libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
+
+[build-dependencies]
+winresource = { version = "0.1.34", default-features = false }
