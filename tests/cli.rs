@@ -261,3 +261,35 @@ fn finds_separate_identical_files_without_counting_hardlinks() {
     assert_eq!(fs::read(root.join("a-alias")).unwrap(), b"abc");
     assert_eq!(fs::read(root.join("b")).unwrap(), b"abc");
 }
+
+#[test]
+fn command_names_produce_identical_json_and_keep_no_args_in_terminal() {
+    use std::io::Write;
+    use std::process::Stdio;
+
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fs::write(root.join("example.txt"), b"abc").unwrap();
+    let args = ["hash", "example.txt", "--json"];
+    let result = Command::new(env!("CARGO_BIN_EXE_hwz"))
+        .current_dir(root)
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(result.status.success());
+    assert_eq!(result.stdout, run(root, &args).stdout);
+
+    for exe in [env!("CARGO_BIN_EXE_hwz"), env!("CARGO_BIN_EXE_hashwiz")] {
+        let mut child = Command::new(exe)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let _ = child.stdin.take().unwrap().write_all(b"example.txt\n");
+        let output = child.wait_with_output().unwrap();
+        assert_eq!(output.status.code(), Some(2));
+        assert!(output.stdout.is_empty());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("Usage:"));
+    }
+}
