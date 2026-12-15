@@ -20,6 +20,10 @@ esac
 version=${1#v}
 archive="hashwiz-$version-$target.tar.gz"
 release="https://github.com/BatchRouter/HashWiz/releases/download/$1"
+case "$version" in
+    0.0.*|0.1.*) set -- hashwiz ;;
+    *) set -- hashwiz hwz ;;
+esac
 bin_dir=${XDG_BIN_HOME:-${HOME:?Set HOME or XDG_BIN_HOME}/.local/bin}
 case "$bin_dir" in
     /*) ;;
@@ -33,7 +37,7 @@ download() {
 
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/hashwiz-install.XXXXXXXX")
 staged=
-trap 'rm -rf "$scratch"; if [ -n "$staged" ]; then rm -f "$staged"; fi' 0
+trap 'rm -rf "$scratch"; if [ -n "$staged" ]; then rm -f "$staged/hashwiz" "$staged/hwz"; rmdir "$staged"; fi' 0
 trap 'exit 1' HUP INT TERM
 download "$scratch/SHA256SUMS" "$release/SHA256SUMS"
 
@@ -60,19 +64,25 @@ if [ "${actual%% *}" != "$digest" ]; then
     exit 1
 fi
 
-tar -xzf "$scratch/$archive" -C "$scratch" hashwiz
-if [ "$("$scratch/hashwiz" --version)" != "hashwiz $version" ]; then
-    printf 'The downloaded executable did not report hashwiz %s.\n' "$version" >&2
-    exit 1
-fi
+tar -xzf "$scratch/$archive" -C "$scratch" "$@"
+for name in "$@"; do
+    if [ "$("$scratch/$name" --version)" != "$name $version" ]; then
+        printf 'The downloaded executable did not report %s %s.\n' "$name" "$version" >&2
+        exit 1
+    fi
+    if [ -d "$bin_dir/$name" ]; then
+        printf 'The installation destination %s is a directory.\n' "$bin_dir/$name" >&2
+        exit 1
+    fi
+done
+
 mkdir -p "$bin_dir"
-if [ -d "$bin_dir/hashwiz" ]; then
-    printf 'The installation destination %s is a directory.\n' "$bin_dir/hashwiz" >&2
-    exit 1
-fi
-staged=$(mktemp "$bin_dir/.hashwiz.XXXXXXXX")
-cp "$scratch/hashwiz" "$staged"
-chmod 755 "$staged"
-mv -f "$staged" "$bin_dir/hashwiz"
-staged=
-printf 'Installed %s\n' "$bin_dir/hashwiz"
+staged=$(mktemp -d "$bin_dir/.hashwiz.XXXXXXXX")
+for name in "$@"; do
+    cp "$scratch/$name" "$staged/$name"
+    chmod 755 "$staged/$name"
+done
+for name in "$@"; do
+    mv -f "$staged/$name" "$bin_dir/$name"
+    printf 'Installed %s\n' "$bin_dir/$name"
+done

@@ -21,6 +21,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 PRODUCT = "HashWiz"
 BINARY = "hashwiz"
+COMMANDS = ("hwz", BINARY)
 TARGETS = (
     "x86_64-pc-windows-msvc",
     "x86_64-unknown-linux-gnu",
@@ -34,6 +35,20 @@ RUST_COPYRIGHT = "RUST-COPYRIGHT.html"
 LICENSE_FILES = {"LICENSE", NOTICES, RUST_COPYRIGHT}
 
 
+# Some crates omit their workspace's license from the crates.io distribution.
+# The files below contain the published texts and their upstream revisions.
+WORKSPACE_LICENSES = {
+    "AccessKit/accesskit": "accesskit",
+    "emilk/egui": "egui",
+    "brendanzab/gl-rs": "gl-rs",
+    "lifthrasiir/hexf": "hexf",
+    "aclysma/profiling": "profiling",
+    "madsmtm/objc2": "objc2",
+    "DoumanAsh/clipboard-win": "clipboard-win",
+    "SSheldon/rust-dispatch": "dispatch",
+}
+
+
 def manifest_version():
     with (ROOT / "Cargo.toml").open("rb") as manifest:
         package = tomllib.load(manifest)["package"]
@@ -43,8 +58,9 @@ def manifest_version():
     return version
 
 
-def binary_name(target):
-    return f"{BINARY}.exe" if "-windows-" in target else BINARY
+def binary_names(target):
+    suffix = ".exe" if "-windows-" in target else ""
+    return tuple(name + suffix for name in COMMANDS)
 
 
 def asset_name(version, target):
@@ -56,7 +72,7 @@ def asset_names(version):
     return {asset_name(version, target) for target in TARGETS} | set(INSTALLERS) | {CHECKSUMS}
 
 
-def dependency_license_files(package):
+def dependency_license_files(package, corewiz):
     folder = Path(package["manifest_path"]).resolve().parent
     paths = set()
     if package.get("license_file"):
@@ -67,8 +83,20 @@ def dependency_license_files(package):
             paths.add(path.resolve(strict=True))
         if path.is_dir() and path.name.upper() == "LICENSES":
             paths.update(file.resolve(strict=True) for file in path.rglob("*") if file.is_file())
-    if any(not path.is_relative_to(folder) for path in paths):
+    if corewiz:
+        checkout = folder.parents[1]
+        paths.add((folder / "fonts/Inter-LICENSE.txt").resolve(strict=True))
+        permitted = {checkout / "LICENSE"}
+    else:
+        permitted = set()
+    if any(not path.is_relative_to(folder) and path not in permitted for path in paths):
         raise ValueError(f"License path outside crate: {package['name']}")
+    if package["name"] == "epaint_default_fonts":
+        for name in ("emoji-icon-font-mit-license.txt", "Hack-Regular.txt", "OFL.txt", "UFL.txt"):
+            paths.add((folder / "fonts" / name).resolve(strict=True))
+    repo = re.match(r"https?://github\.com/([^/]+/[^/]+)", package.get("repository") or "")
+    if repo and (key := WORKSPACE_LICENSES.get(repo[1].removesuffix(".git"))):
+        paths.add(ROOT / "packaging" / "licenses" / f"{key}.txt")
     return paths
 
 
@@ -81,15 +109,23 @@ def dependency_notices(target):
     packages = sorted(metadata["packages"], key=lambda package: (package["name"], package["version"]))
     lines = [f"# {PRODUCT} third-party notices", "", f"Locked Rust dependencies for `{target}`.",
              f"Rust standard library notices are included in `{RUST_COPYRIGHT}`.", ""]
+    with (ROOT / "Cargo.toml").open("rb") as manifest:
+        wiz_ui = tomllib.load(manifest)["dependencies"]["wiz-ui"]
+    core_source = f"git+{wiz_ui['git']}?rev={wiz_ui['rev']}#{wiz_ui['rev']}"
     attributions = defaultdict(list)
     for package in packages:
         if package["id"] not in resolved or package["id"] == metadata["resolve"]["root"]:
             continue
         name, version = package["name"], package["version"]
-        if package["source"] != "registry+https://github.com/rust-lang/crates.io-index":
-            raise ValueError(f"Expected a public crates.io dependency: {name} {version}")
+        corewiz = name == "wiz-ui" and package["source"] == core_source
+        if corewiz:
+            url = f"{wiz_ui['git'].removesuffix('.git')}/tree/{wiz_ui['rev']}/crates/wiz-ui"
+        elif package["source"] == "registry+https://github.com/rust-lang/crates.io-index":
+            url = f"https://crates.io/crates/{name}/{version}"
+        else:
+            raise ValueError(f"Expected crates.io or the pinned Wiz UI dependency: {name} {version}")
         texts = {path.read_text(encoding="utf-8-sig", errors="replace").strip()
-                 for path in dependency_license_files(package)}
+                 for path in dependency_license_files(package, corewiz)}
         texts.discard("")
         if not texts:
             raise ValueError(f"Missing upstream license text: {name} {version}")
@@ -117,12 +153,15 @@ def check_architecture(binary, target):
         raise ValueError(f"Executable architecture does not match {target}")
 
 
-def pack(target, binary, out):
-    executable = binary.read_bytes()
-    check_architecture(executable, target)
+def pack(target, binary_dir, out):
+    executables = {}
+    for executable in binary_names(target):
+        binary = (binary_dir / executable).read_bytes()
+        check_architecture(binary, target)
+        executables[executable] = (binary, 0o755)
     sysroot = Path(subprocess.check_output(["rustc", "--print", "sysroot"], text=True, cwd=ROOT).strip())
     payload = {
-        binary_name(target): (executable, 0o755),
+        **executables,
         "LICENSE": ((ROOT / "LICENSE").read_bytes(), 0o644),
         NOTICES: (dependency_notices(target), 0o644),
         RUST_COPYRIGHT: ((sysroot / "share/doc/rust/COPYRIGHT-library.html").read_bytes(), 0o644),
@@ -153,23 +192,28 @@ def require_entries(names, expected, path):
 
 
 def checked_contents(path, target):
-    executable = binary_name(target)
-    expected_names = LICENSE_FILES | {executable}
+    executables = binary_names(target)
+    expected_names = LICENSE_FILES | set(executables)
     if path.suffix == ".zip":
         with zipfile.ZipFile(path) as archive:
             entries = archive.infolist()
             require_entries([entry.filename for entry in entries], expected_names, path)
-            if any(not stat.S_ISREG(entry.external_attr >> 16) for entry in entries):
+            if any(
+                not stat.S_ISREG(entry.external_attr >> 16)
+                or (entry.filename in executables and stat.S_IMODE(entry.external_attr >> 16) != 0o755)
+                for entry in entries
+            ):
                 raise ValueError(f"Non-file entry in {path.name}")
             contents = {entry.filename: archive.read(entry) for entry in entries}
     else:
         with tarfile.open(path, "r:gz") as archive:
             entries = archive.getmembers()
             require_entries([entry.name for entry in entries], expected_names, path)
-            if any(not entry.isfile() for entry in entries) or archive.getmember(executable).mode != 0o755:
+            if any(not entry.isfile() for entry in entries) or any(archive.getmember(name).mode != 0o755 for name in executables):
                 raise ValueError(f"Invalid file type or executable mode in {path.name}")
             contents = {entry.name: archive.extractfile(entry).read() for entry in entries}
-    check_architecture(contents[executable], target)
+    for executable in executables:
+        check_architecture(contents[executable], target)
     expected_license = (ROOT / "LICENSE").read_bytes().replace(b"\r\n", b"\n")
     if any(not body for body in contents.values()) or contents["LICENSE"].replace(b"\r\n", b"\n") != expected_license:
         raise ValueError(f"Empty file or incorrect project license in {path.name}")
@@ -177,16 +221,16 @@ def checked_contents(path, target):
 
 
 def smoke(path, target):
-    executable = binary_name(target)
     contents = checked_contents(path, target)
     with tempfile.TemporaryDirectory(prefix=f"{BINARY}-package-") as temp:
-        binary = Path(temp) / executable
-        binary.write_bytes(contents[executable])
-        binary.chmod(0o755)
-        version = subprocess.check_output([str(binary), "--version"], text=True).strip()
-        if version != f"{BINARY} {manifest_version()}":
-            raise ValueError(f"Unexpected packaged binary version: {version!r}")
-        subprocess.run([str(binary), "--help"], stdout=subprocess.DEVNULL, check=True)
+        for name, executable in zip(COMMANDS, binary_names(target)):
+            binary = Path(temp) / executable
+            binary.write_bytes(contents[executable])
+            binary.chmod(0o755)
+            version = subprocess.check_output([str(binary), "--version"], text=True).strip()
+            if version != f"{name} {manifest_version()}":
+                raise ValueError(f"Unexpected packaged binary version: {version!r}")
+            subprocess.run([str(binary), "desktop", "--help"], stdout=subprocess.DEVNULL, check=True)
 
 
 def sha256sum(path):
@@ -219,7 +263,7 @@ def main():
     version.add_argument("--tag", help="Require this release tag to match Cargo.toml")
     build = commands.add_parser("pack")
     build.add_argument("--target", required=True, choices=TARGETS)
-    build.add_argument("--binary", required=True, type=Path)
+    build.add_argument("--binary-dir", required=True, type=Path)
     build.add_argument("--out", required=True, type=Path)
     verify = commands.add_parser("smoke")
     verify.add_argument("--target", required=True, choices=TARGETS)
@@ -233,7 +277,7 @@ def main():
             parser.error(f"Release tag {args.tag!r} does not match Cargo version {current}")
         print(current)
     elif args.command == "pack":
-        print(pack(args.target, args.binary, args.out).as_posix())
+        print(pack(args.target, args.binary_dir, args.out).as_posix())
     elif args.command == "smoke":
         smoke(args.archive, args.target)
     else:

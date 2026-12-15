@@ -11,6 +11,8 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use walkdir::WalkDir;
 
+use crate::work::Work;
+
 const BUFFER_SIZE: usize = 128 * 1024;
 pub type DigestBytes = [u8; 32];
 
@@ -28,6 +30,33 @@ impl std::fmt::Display for Algorithm {
             Self::Sha256 => "sha256",
         })
     }
+}
+
+pub fn default_jobs() -> usize {
+    std::thread::available_parallelism().map_or(1, |count| count.get().min(8))
+}
+
+#[derive(Serialize)]
+pub struct HashReport {
+    pub algorithm: Algorithm,
+    pub files: Vec<Record>,
+}
+
+pub fn hash_paths(
+    paths: &[PathBuf],
+    jobs: usize,
+    algorithm: Algorithm,
+    work: &Work,
+) -> Result<HashReport> {
+    let entries = scan(paths, work)?;
+    work.phase("Calculating checksums", Some(entries.len()));
+    let files = map_parallel(&entries, jobs, |entry| {
+        let record = hash_record(entry, display_path(&entry.path)?, algorithm, work)?;
+        work.advance();
+        Ok(record)
+    })?;
+    work.check()?;
+    Ok(HashReport { algorithm, files })
 }
 
 pub struct ScannedFile {
@@ -73,9 +102,11 @@ pub fn map_parallel<T: Sync, R: Send>(
     pool.install(|| items.par_iter().map(run).collect())
 }
 
-pub fn scan(paths: &[PathBuf]) -> Result<Vec<ScannedFile>> {
+pub fn scan(paths: &[PathBuf], work: &Work) -> Result<Vec<ScannedFile>> {
+    work.phase("Finding files", None);
     let mut files = BTreeMap::new();
     for path in paths {
+        work.check()?;
         let path: PathBuf = path.components().collect();
         let metadata = fs::symlink_metadata(&path).with_context(|| format!("inspect {path:?}"))?;
         ensure!(
@@ -83,7 +114,9 @@ pub fn scan(paths: &[PathBuf]) -> Result<Vec<ScannedFile>> {
             "expected a regular file or directory at {path:?}"
         );
         if metadata.is_file() {
-            files.insert(path.clone(), metadata.len());
+            if files.insert(path, metadata.len()).is_none() {
+                work.advance();
+            }
             continue;
         }
         let mut entries = WalkDir::new(&path)
@@ -92,6 +125,7 @@ pub fn scan(paths: &[PathBuf]) -> Result<Vec<ScannedFile>> {
             .follow_root_links(false)
             .into_iter();
         while let Some(entry) = entries.next() {
+            work.check()?;
             let entry = entry.with_context(|| format!("walk {path:?}"))?;
             if entry.file_type().is_symlink() {
                 continue;
@@ -105,8 +139,8 @@ pub fn scan(paths: &[PathBuf]) -> Result<Vec<ScannedFile>> {
                 }
                 continue;
             }
-            if metadata.is_file() {
-                files.insert(entry.into_path(), metadata.len());
+            if metadata.is_file() && files.insert(entry.into_path(), metadata.len()).is_none() {
+                work.advance();
             }
         }
     }
@@ -216,36 +250,44 @@ fn file_id(file: &File) -> io::Result<FileId> {
     Ok(FileId(fallback.dwVolumeSerialNumber.into(), index.into()))
 }
 
-fn read_data(file: &mut File, mut update: impl FnMut(&[u8])) -> io::Result<u64> {
+fn read_data(file: &mut File, work: &Work, mut update: impl FnMut(&[u8])) -> Result<u64> {
     let mut buffer = [0; BUFFER_SIZE];
     let mut total = 0;
     loop {
+        work.check()?;
         match file.read(&mut buffer) {
             Ok(0) => return Ok(total),
             Ok(count) => {
                 update(&buffer[..count]);
                 total += count as u64;
+                work.read(count as u64);
             }
             Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
-            Err(error) => return Err(error),
+            Err(error) => return Err(error.into()),
         }
     }
 }
 
-fn hash_inner(entry: &ScannedFile, algorithm: Algorithm, identify: bool) -> Result<HashedFile> {
+fn hash_inner(
+    entry: &ScannedFile,
+    algorithm: Algorithm,
+    identify: bool,
+    work: &Work,
+) -> Result<HashedFile> {
+    work.check()?;
     let (mut file, before) = open_regular(&entry.path)?;
     ensure!(entry.size == before.size, "size changed during scan");
     let (digest, total) = match algorithm {
         Algorithm::Blake3 => {
             let mut hasher = blake3::Hasher::new();
-            let total = read_data(&mut file, |bytes| {
+            let total = read_data(&mut file, work, |bytes| {
                 hasher.update(bytes);
             })?;
             (*hasher.finalize().as_bytes(), total)
         }
         Algorithm::Sha256 => {
             let mut hasher = Sha256::new();
-            let total = read_data(&mut file, |bytes| hasher.update(bytes))?;
+            let total = read_data(&mut file, work, |bytes| hasher.update(bytes))?;
             (hasher.finalize().into(), total)
         }
     };
@@ -261,15 +303,25 @@ fn hash_inner(entry: &ScannedFile, algorithm: Algorithm, identify: bool) -> Resu
     })
 }
 
-pub fn hash(entry: &ScannedFile, algorithm: Algorithm, identify: bool) -> Result<HashedFile> {
-    hash_inner(entry, algorithm, identify).with_context(|| format!("hash {:?}", entry.path))
+pub fn hash(
+    entry: &ScannedFile,
+    algorithm: Algorithm,
+    identify: bool,
+    work: &Work,
+) -> Result<HashedFile> {
+    hash_inner(entry, algorithm, identify, work).with_context(|| format!("hash {:?}", entry.path))
 }
 
-pub fn hash_record(entry: &ScannedFile, path: String, algorithm: Algorithm) -> Result<Record> {
+pub fn hash_record(
+    entry: &ScannedFile,
+    path: String,
+    algorithm: Algorithm,
+    work: &Work,
+) -> Result<Record> {
     Ok(Record {
         path,
         size: entry.size,
-        digest: hex::encode(hash(entry, algorithm, false)?.digest),
+        digest: hex::encode(hash(entry, algorithm, false, work)?.digest),
     })
 }
 
@@ -285,7 +337,9 @@ fn reopen_verified(entry: &ScannedFile, hashed: &HashedFile) -> Result<File> {
 pub fn same_contents(
     first: (&ScannedFile, &HashedFile),
     second: (&ScannedFile, &HashedFile),
+    work: &Work,
 ) -> Result<bool> {
+    work.check()?;
     let mut left =
         reopen_verified(first.0, first.1).with_context(|| format!("compare {:?}", first.0.path))?;
     let mut right = reopen_verified(second.0, second.1)
@@ -295,9 +349,11 @@ pub fn same_contents(
     let mut remaining = first.0.size;
     let mut equal = true;
     while remaining > 0 {
+        work.check()?;
         let count = remaining.min(BUFFER_SIZE as u64) as usize;
         left.read_exact(&mut left_buffer[..count])?;
         right.read_exact(&mut right_buffer[..count])?;
+        work.read(count as u64 * 2);
         if left_buffer[..count] != right_buffer[..count] {
             equal = false;
             break;
