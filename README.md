@@ -1,6 +1,6 @@
-<h1><img src=".github/wiz-mark.svg" width="42" height="42" alt=""> HashWiz</h1>
-
-Check a backup against a checksum manifest or find exact duplicate files.
+<p align="center"><img src=".github/wiz-mark.svg" width="96" height="96" alt=""></p>
+<h1 align="center">HashWiz</h1>
+<p align="center">Check a backup against a checksum manifest or find exact duplicate files.</p>
 
 ## Install
 
