@@ -1,4 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect x="1.5" y="1.5" width="61" height="61" rx="14" fill="#2a2517" stroke="#544730"/>
-  <path d="m28 15-7 34m22-34-7 34M16 26h34M14 38h34" fill="none" stroke="#f7d56f" stroke-width="4" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="hashwiz-tile" x1="6" y1="3" x2="53" y2="62" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fae3a0"/>
+      <stop offset=".52" stop-color="#f7d56f"/>
+      <stop offset="1" stop-color="#d8bb62"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hashwiz-tile)"/>
+  <rect x="3" y="3" width="58" height="58" rx="14" fill="none" stroke="#fff" stroke-opacity=".33"/>
+  <g color="#1d1a11" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m28 16-6 32m20-32-6 32M17 26h32M15 38h32"/>
+  </g>
 </svg>
