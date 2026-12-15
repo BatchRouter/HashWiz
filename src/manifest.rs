@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::files::{self, Algorithm, DigestBytes, Record, ScannedFile};
 
+use crate::work::Work;
+
 const VERSION: u32 = 1;
 
 #[derive(Deserialize, Serialize)]
@@ -120,6 +122,7 @@ pub fn create(
     output: &Path,
     jobs: usize,
     algorithm: Algorithm,
+    work: &Work,
 ) -> Result<CreateReport> {
     let output_display = files::display_path(output)?;
     match fs::symlink_metadata(output) {
@@ -131,12 +134,13 @@ pub fn create(
     }
 
     let input: PathBuf = input.components().collect();
-    let files = files::scan(std::slice::from_ref(&input))?;
+    let files = files::scan(std::slice::from_ref(&input), work)?;
     let base = if input.is_dir() {
         &input
     } else {
         input.parent().context("find manifest input parent")?
     };
+    work.phase("Calculating manifest checksums", Some(files.len()));
     let records = files::map_parallel(&files, jobs, |entry| {
         let relative = entry.path.strip_prefix(base)?;
         let parts = relative
@@ -145,30 +149,46 @@ pub fn create(
             .collect::<Result<Vec<_>>>()?;
         let path = parts.join("/");
         validate_path(&path)?;
-        files::hash_record(entry, path, algorithm)
+        let record = files::hash_record(entry, path, algorithm, work)?;
+        work.advance();
+        Ok(record)
     })?;
     let manifest = Manifest {
         version: VERSION,
         algorithm,
         files: records,
     };
-    let mut temporary = tempfile::NamedTempFile::new_in(parent(output))
-        .with_context(|| format!("create temporary manifest for {output:?}"))?;
-    {
-        let mut writer = BufWriter::new(temporary.as_file_mut());
-        serde_json::to_writer_pretty(&mut writer, &manifest)?;
-        writer.write_all(b"\n")?;
-        writer.flush()?;
-    }
-    temporary.as_file().sync_all()?;
-    temporary
-        .persist_noclobber(output)
-        .with_context(|| format!("save new manifest {output:?}"))?;
+    work.phase("Saving manifest", None);
+    write_new_json(output, "manifest", &manifest, work)?;
     Ok(CreateReport {
         algorithm,
         manifest: output_display,
         files_written: manifest.files.len(),
     })
+}
+
+pub fn write_new_json(
+    output: &Path,
+    label: &'static str,
+    data: &impl Serialize,
+    work: &Work,
+) -> Result<()> {
+    work.check()?;
+    let mut temporary = tempfile::NamedTempFile::new_in(parent(output))
+        .with_context(|| format!("create temporary {label} for {output:?}"))?;
+    {
+        let writer = work.write_through(temporary.as_file_mut());
+        let mut writer = BufWriter::new(writer);
+        serde_json::to_writer_pretty(&mut writer, data)?;
+        writer.write_all(b"\n")?;
+        writer.flush()?;
+    }
+    temporary.as_file().sync_all()?;
+    work.check()?;
+    temporary
+        .persist_noclobber(output)
+        .with_context(|| format!("save new {label} {output:?}"))?;
+    Ok(())
 }
 
 fn inspect_under(root: &Path, relative: &str) -> Result<Option<(PathBuf, Metadata)>> {
@@ -200,6 +220,7 @@ fn check_file(
     record: &Record,
     expected: DigestBytes,
     algorithm: Algorithm,
+    work: &Work,
 ) -> Result<(CheckStatus, Option<String>)> {
     let Some((path, metadata)) = inspect_under(root, &record.path)? else {
         return Ok((CheckStatus::Missing, None));
@@ -211,7 +232,7 @@ fn check_file(
             Some(format!("expected {} bytes, found {size}", record.size)),
         ));
     }
-    let hashed = files::hash(&ScannedFile { path, size }, algorithm, false)?;
+    let hashed = files::hash(&ScannedFile { path, size }, algorithm, false, work)?;
     if hashed.digest != expected {
         return Ok((
             CheckStatus::DigestMismatch,
@@ -230,9 +251,12 @@ pub fn check(
     root: Option<&Path>,
     jobs: usize,
     algorithm: Option<Algorithm>,
+    work: &Work,
 ) -> Result<CheckReport> {
+    work.phase("Reading manifest", None);
+    work.check()?;
     let file = File::open(path).with_context(|| format!("open manifest {path:?}"))?;
-    let manifest: Manifest = serde_json::from_reader(BufReader::new(file))
+    let manifest: Manifest = serde_json::from_reader(BufReader::new(work.read_through(file)))
         .with_context(|| format!("read manifest {path:?}"))?;
     ensure!(
         manifest.version == VERSION,
@@ -251,6 +275,7 @@ pub fn check(
         .files
         .iter()
         .map(|record| {
+            work.check()?;
             register_path(&mut seen, &record.path)?;
             let mut digest = DigestBytes::default();
             hex::decode_to_slice(&record.digest, &mut digest)
@@ -268,21 +293,49 @@ pub fn check(
     let root = root
         .canonicalize()
         .with_context(|| format!("resolve root {root:?}"))?;
+    work.phase("Verifying listed files", Some(entries.len()));
     let files = files::map_parallel(&entries, jobs, |&(record, digest)| {
-        let (status, detail) = match check_file(&root, record, digest, manifest.algorithm) {
+        work.check()?;
+        let (status, detail) = match check_file(&root, record, digest, manifest.algorithm, work) {
             Ok(result) => result,
-            Err(error) => (CheckStatus::Error, Some(format!("{error:#}"))),
+            Err(error) => {
+                work.check()?;
+                (CheckStatus::Error, Some(format!("{error:#}")))
+            }
         };
+        work.advance();
         Ok(FileCheck {
             path: record.path.clone(),
             status,
             detail,
         })
     })?;
+    work.check()?;
     let ok = files.iter().all(|file| file.status == CheckStatus::Ok);
     Ok(CheckReport {
         algorithm: manifest.algorithm,
         ok,
         files,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cancelled_manifest_stays_unwritten_and_exports_cannot_clobber() {
+        let directory = tempfile::tempdir().unwrap();
+        let source = directory.path().join("source");
+        fs::write(&source, b"example").unwrap();
+        let output = directory.path().join("checksums.json");
+        let work = Work::tracked();
+        work.cancel();
+        assert!(create(&source, &output, 1, Algorithm::Blake3, &work).is_err());
+        assert!(!output.exists());
+
+        fs::write(&output, b"previous").unwrap();
+        assert!(write_new_json(&output, "report", &42, &Work::default()).is_err());
+        assert_eq!(fs::read(output).unwrap(), b"previous");
+    }
 }
