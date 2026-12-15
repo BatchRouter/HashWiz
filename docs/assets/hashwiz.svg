@@ -1,14 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="hashwiz-tile" x1="6" y1="3" x2="53" y2="62" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#fae3a0"/>
-      <stop offset=".52" stop-color="#f7d56f"/>
-      <stop offset="1" stop-color="#d8bb62"/>
-    </linearGradient>
-  </defs>
-  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hashwiz-tile)"/>
-  <rect x="3" y="3" width="58" height="58" rx="14" fill="none" stroke="#fff" stroke-opacity=".33"/>
-  <g color="#1d1a11" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="m28 16-6 32m20-32-6 32M17 26h32M15 38h32"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M12 5 8 27m16-22-4 22" fill="none" stroke="#107676" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.5 4.5 8 24m15.5-19.5L20 24" fill="none" stroke="#6BE4BD" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.2 11.3h23M3.8 21h23" fill="none" stroke="#427AED" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.2 10.5h23M3.8 20.2h23" fill="none" stroke="#73C6FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path fill="#16ACAB" d="m9.4 8.5 4.4.1-1 5.7H8.4Zm10.2 9.7H24l-1 5.7h-4.5Z"/><path fill="#6BE4BD" d="m10.5 8.5 2.1.1-1 5.7H9.4Zm10.2 9.7h2.1l-1 5.7h-2.1Z"/><circle cx="26" cy="25.5" r="4.5" fill="#F78943"/><path fill="#FFE375" d="M21.5 25.5a4.5 4.5 0 0 1 8.4-2.2l-7.8 4.3a4.5 4.5 0 0 1-.6-2.1Z"/><path d="m24.1 25.5 1.2 1.2 2.5-2.5" fill="none" stroke="#213960" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>
