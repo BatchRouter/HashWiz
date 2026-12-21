@@ -26,6 +26,33 @@ fn report(output: Output, code: i32) -> Value {
 }
 
 #[test]
+fn sha256_matches_empty_and_multi_buffer_vectors() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::write(root.join("empty"), []).unwrap();
+    fs::write(root.join("million"), vec![b'a'; 1_000_000]).unwrap();
+    let value = report(
+        run(
+            root,
+            &["hash", "--json", "-a", "sha256", "empty", "million"],
+        ),
+        0,
+    );
+    let files = value["files"].as_array().unwrap();
+    assert_eq!(files.len(), 2);
+    assert_eq!(files[0]["path"], "empty");
+    assert_eq!(
+        files[0]["digest"],
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    );
+    assert_eq!(files[1]["path"], "million");
+    assert_eq!(
+        files[1]["digest"],
+        "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"
+    );
+}
+
+#[test]
 fn hashes_files_and_trees_with_both_algorithms() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();

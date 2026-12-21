@@ -1,0 +1,193 @@
+{
+  "time": "2026-12-21T18:25:06.907775+00:00",
+  "host": "x86_64",
+  "input_sha256": "1d254dd807a77ef83a51b5a75a8dde7afce8760ee4e69705df9bac878ca89f77",
+  "input_bytes": 67108864,
+  "executable_sha256": {
+    "previous": "281fadffbd86082b07125d8246151a7886fb23e5ac55d4f075a30aed79d7abe9",
+    "trial": "9d3d1e518627a22ae2e6334d7405acb07f565c696254ddce69e01aa09da63d97",
+    "gnu": "4d2db56c867e5324e0084c9e897f6360d37517de77ac96f2bd31494223d69a60"
+  },
+  "samples": [
+    {
+      "tool": "previous",
+      "wall_ns": 1151273279,
+      "cpu_ns": 662050000
+    },
+    {
+      "tool": "trial",
+      "wall_ns": 814304272,
+      "cpu_ns": 365437000
+    },
+    {
+      "tool": "gnu",
+      "wall_ns": 622763987,
+      "cpu_ns": 317186000
+    },
+    {
+      "tool": "previous",
+      "wall_ns": 1275232964,
+      "cpu_ns": 635104000
+    },
+    {
+      "tool": "gnu",
+      "wall_ns": 802987384,
+      "cpu_ns": 320509000
+    },
+    {
+      "tool": "trial",
+      "wall_ns": 708895820,
+      "cpu_ns": 345575000
+    },
+    {
+      "tool": "trial",
+      "wall_ns": 652402707,
+      "cpu_ns": 381430000
+    },
+    {
+      "tool": "previous",
+      "wall_ns": 900641327,
+      "cpu_ns": 630058000
+    },
+    {
+      "tool": "gnu",
+      "wall_ns": 547817846,
+      "cpu_ns": 335698000
+    },
+    {
+      "tool": "trial",
+      "wall_ns": 747266907,
+      "cpu_ns": 360599000
+    },
+    {
+      "tool": "gnu",
+      "wall_ns": 539049007,
+      "cpu_ns": 337016000
+    },
+    {
+      "tool": "previous",
+      "wall_ns": 1179572170,
+      "cpu_ns": 655849000
+    },
+    {
+      "tool": "gnu",
+      "wall_ns": 747425391,
+      "cpu_ns": 320821000
+    },
+    {
+      "tool": "previous",
+      "wall_ns": 1087748106,
+      "cpu_ns": 594157000
+    },
+    {
+      "tool": "trial",
+      "wall_ns": 718031999,
+      "cpu_ns": 350124000
+    },
+    {
+      "tool": "gnu",
+      "wall_ns": 772448794,
+      "cpu_ns": 342218000
+    },
+    {
+      "tool": "trial",
+      "wall_ns": 530938252,
+      "cpu_ns": 383235000
+    },
+    {
+      "tool": "previous",
+      "wall_ns": 1221376534,
+      "cpu_ns": 606698000
+    },
+    {
+      "tool": "previous",
+      "wall_ns": 1097654983,
+      "cpu_ns": 610751000
+    },
+    {
+      "tool": "trial",
+      "wall_ns": 813871524,
+      "cpu_ns": 387886000
+    },
+    {
+      "tool": "gnu",
+      "wall_ns": 688774788,
+      "cpu_ns": 329774000
+    },
+    {
+      "tool": "previous",
+      "wall_ns": 1040878096,
+      "cpu_ns": 623475000
+    },
+    {
+      "tool": "gnu",
+      "wall_ns": 679378613,
+      "cpu_ns": 332997000
+    },
+    {
+      "tool": "trial",
+      "wall_ns": 994343677,
+      "cpu_ns": 350301000
+    },
+    {
+      "tool": "trial",
+      "wall_ns": 771907534,
+      "cpu_ns": 372211000
+    },
+    {
+      "tool": "previous",
+      "wall_ns": 1372804891,
+      "cpu_ns": 660866000
+    },
+    {
+      "tool": "gnu",
+      "wall_ns": 677724716,
+      "cpu_ns": 336966000
+    },
+    {
+      "tool": "trial",
+      "wall_ns": 760807727,
+      "cpu_ns": 361292000
+    },
+    {
+      "tool": "gnu",
+      "wall_ns": 604138214,
+      "cpu_ns": 292823000
+    },
+    {
+      "tool": "previous",
+      "wall_ns": 1075913039,
+      "cpu_ns": 631817000
+    },
+    {
+      "tool": "gnu",
+      "wall_ns": 567473144,
+      "cpu_ns": 339695000
+    },
+    {
+      "tool": "previous",
+      "wall_ns": 1142525496,
+      "cpu_ns": 620361000
+    },
+    {
+      "tool": "trial",
+      "wall_ns": 676911824,
+      "cpu_ns": 394732000
+    },
+    {
+      "tool": "gnu",
+      "wall_ns": 718360893,
+      "cpu_ns": 303980000
+    },
+    {
+      "tool": "trial",
+      "wall_ns": 636801270,
+      "cpu_ns": 386484000
+    },
+    {
+      "tool": "previous",
+      "wall_ns": 838728802,
+      "cpu_ns": 625236000
+    }
+  ]
+}
