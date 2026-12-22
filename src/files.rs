@@ -7,8 +7,8 @@ use std::time::SystemTime;
 use anyhow::{Context, Result, ensure};
 use rayon::ThreadPoolBuilder;
 use rayon::prelude::*;
+use ring::digest::{Context as HashContext, SHA256};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use walkdir::WalkDir;
 
 use crate::work::Work;
@@ -286,9 +286,9 @@ fn hash_inner(
             (*hasher.finalize().as_bytes(), total)
         }
         Algorithm::Sha256 => {
-            let mut hasher = Sha256::new();
+            let mut hasher = HashContext::new(&SHA256);
             let total = read_data(&mut file, work, |bytes| hasher.update(bytes))?;
-            (hasher.finalize().into(), total)
+            (hasher.finish().as_ref().try_into()?, total)
         }
     };
     ensure!(

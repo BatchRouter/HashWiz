@@ -83,6 +83,20 @@ Pass `--json` on either side of the subcommand. Completed operations write one r
 
 ## Research and benchmarks
 
+### Linux SHA-256 trial
+
+On a Core i7-7600U, switching the streaming SHA-256 implementation to ring reduced median process CPU time by 41% on one 64 MiB file. GNU sha256sum used the least CPU time on this machine. Other builds ran during the test, so elapsed times include competition for the CPU.
+
+| Linux x86-64 command | Median CPU time | Median elapsed time |
+| --- | ---: | ---: |
+| HashWiz at `4253da3` | 627.65 ms | 1,120.09 ms |
+| HashWiz with ring 0.17.14 | 368.82 ms | 732.65 ms |
+| GNU sha256sum 9.4 | 331.39 ms | 678.55 ms |
+
+Build each revision with Rust 1.100.1 and `cargo build --locked --release --no-default-features --bin hwz`. Keep both binaries, then run `python3 benchmarks/compare_linux.py /path/to/previous/hwz /path/to/trial/hwz` with Python 3.11 or later. Each command gets one warm-up and 12 timed runs in rotating order. The script checks every answer against Python's hashlib and records the input and binary digests. [Raw Linux measurements](benchmarks/linux-i7-7600u.json)
+
+### Windows 0.1.0 results
+
 The benchmark compares SHA-256 with the host's native checksum command on a 256 MiB file and measures BLAKE3's worker scaling across a 384 MiB tree of 24 generated files. It checks SHA-256 output against the native utility and checks that both BLAKE3 worker settings return identical file digests.
 
 These are median wall-clock times across nine warm runs on Windows 11 Pro build 26200, a Ryzen 5 3600 with 32 GiB of RAM, and an NTFS volume on a Kingston A2000 NVMe SSD. HashWiz 0.1.0 used its optimized Windows GNU build with Rust 1.100.1, and CertUtil reported file version 10.0.26100.8115. Times include process startup and stdout capture. [Raw measurement data](benchmarks/windows-ryzen3600.csv)
