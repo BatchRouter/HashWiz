@@ -19,7 +19,7 @@ pub fn launch() -> Result<(), Box<dyn std::error::Error>> {
     eframe::run_native(
         "HashWiz",
         eframe::NativeOptions {
-            viewport: egui::ViewportBuilder::default()
+            viewport: wiz_ui::frameless(egui::ViewportBuilder::default())
                 .with_icon(icon)
                 .with_app_id("io.github.batchrouter.hashwiz")
                 .with_title("HashWiz")
@@ -286,7 +286,7 @@ impl eframe::App for App {
             }
         }
 
-        Header::new(PRODUCT).show_inside(ui, |bar| {
+        Header::new(PRODUCT).window().show_inside(ui, |bar| {
             bar.leading(|ui| {
                 for mode in Mode::ALL {
                     let (label, icon) = mode.tab();
