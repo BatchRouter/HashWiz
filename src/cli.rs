@@ -174,7 +174,8 @@ pub fn main(binary: &'static str) -> ExitCode {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
         Err(error) => {
-            eprintln!("{binary}: {error:#}");
+            // Manifest errors can quote names from the file.
+            eprintln!("{binary}: {}", readable_path(&format!("{error:#}")));
             ExitCode::FAILURE
         }
     }

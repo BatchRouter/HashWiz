@@ -219,6 +219,22 @@ fn rejects_unsafe_or_malformed_manifest_before_file_checks() {
 }
 
 #[test]
+fn manifest_errors_escape_control_characters() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let manifest = json!({"version": 1, "algorithm": "sha256", "files": [], "\u{1b}[2J\nok": 1});
+    fs::write(root.join("checksums.json"), manifest.to_string()).unwrap();
+    let output = run(root, &["check", "checksums.json"]);
+    assert_eq!(output.status.code(), Some(1));
+    let message = String::from_utf8(output.stderr).unwrap();
+    assert!(message.contains("unknown field"));
+    assert!(
+        !message.trim_end().contains(char::is_control),
+        "{message:?}"
+    );
+}
+
+#[test]
 fn excludes_links_from_walks_and_manifest_checks() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
