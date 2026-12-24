@@ -22,7 +22,7 @@ scoop install https://raw.githubusercontent.com/BatchRouter/StartWiz/main/bucket
 **macOS Intel or Apple Silicon and Linux x64 · Terminal**
 
 ```sh
-installer=$(curl -q -fsSL --proto '=https' --proto-redir '=https' https://batchrouter.github.io/HashWiz/install.sh) && [ -n "$installer" ] && sh -c "$installer" sh v0.2.0
+installer=$(curl -q -fsSL --proto '=https' --proto-redir '=https' https://batchrouter.github.io/HashWiz/install.sh) && [ -n "$installer" ] && sh -c "$installer" sh v0.2.1
 ```
 
 <details>
@@ -32,14 +32,14 @@ Download and run the standalone Windows installer from a folder where you can sa
 
 ```powershell
 Invoke-WebRequest 'https://batchrouter.github.io/HashWiz/install.ps1' -UseBasicParsing -OutFile install.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 v0.2.0
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 v0.2.1
 ```
 
 Add `%LOCALAPPDATA%\HashWiz` to PATH after using the standalone Windows installer. Add `${XDG_BIN_HOME:-$HOME/.local/bin}` to `PATH` on macOS and Linux to run `hwz` by name. With Rust installed, run `cargo install --locked --path .` from a checkout to install into Cargo's binary directory.
 
 **Portable downloads**
 
-[Windows x64 ZIP](https://github.com/BatchRouter/HashWiz/releases/download/v0.2.0/hashwiz-0.2.0-x86_64-pc-windows-msvc.zip) · [macOS Intel tar.gz](https://github.com/BatchRouter/HashWiz/releases/download/v0.2.0/hashwiz-0.2.0-x86_64-apple-darwin.tar.gz) · [macOS Apple Silicon tar.gz](https://github.com/BatchRouter/HashWiz/releases/download/v0.2.0/hashwiz-0.2.0-aarch64-apple-darwin.tar.gz) · [Linux x64 tar.gz](https://github.com/BatchRouter/HashWiz/releases/download/v0.2.0/hashwiz-0.2.0-x86_64-unknown-linux-gnu.tar.gz) · [SHA256SUMS](https://github.com/BatchRouter/HashWiz/releases/download/v0.2.0/SHA256SUMS)
+[Windows x64 ZIP](https://github.com/BatchRouter/HashWiz/releases/download/v0.2.1/hashwiz-0.2.1-x86_64-pc-windows-msvc.zip) · [macOS Intel tar.gz](https://github.com/BatchRouter/HashWiz/releases/download/v0.2.1/hashwiz-0.2.1-x86_64-apple-darwin.tar.gz) · [macOS Apple Silicon tar.gz](https://github.com/BatchRouter/HashWiz/releases/download/v0.2.1/hashwiz-0.2.1-aarch64-apple-darwin.tar.gz) · [Linux x64 tar.gz](https://github.com/BatchRouter/HashWiz/releases/download/v0.2.1/hashwiz-0.2.1-x86_64-unknown-linux-gnu.tar.gz) · [SHA256SUMS](https://github.com/BatchRouter/HashWiz/releases/download/v0.2.1/SHA256SUMS)
 
 </details>
 
@@ -73,8 +73,8 @@ Keep the manifest with the tree to check files after a move. With the manifest s
 Both executable names are installed. Use **hwz** for new commands. Existing **hashwiz** commands and their JSON output continue to work. Calling either executable without a subcommand prints CLI usage and does not read piped input. **hwz --help** lists the available subcommands.
 
 - **Hash** one file, multiple paths, or directory trees. Choose BLAKE3 (default) or SHA-256 with `--algorithm`. HashWiz streams files and uses workers across files. The default worker cap is eight, and `--jobs 1` runs serially.
-- **Create** writes a versioned JSON manifest with an algorithm, byte sizes, digests, and relative paths. It refuses to overwrite an existing output file. For a single-file input, the manifest path is relative to that file's containing directory. For a directory input, paths are relative to that directory.
-- **Check** verifies listed files and reports missing paths, size changes, digest changes, and read errors. It uses the manifest's algorithm. An explicitly supplied `--algorithm` has to match. Files added to the tree after creation are outside the manifest's coverage.
+- **Create** writes a versioned JSON manifest with an algorithm, byte sizes, digests, and relative paths. It refuses to overwrite an existing output file. For a single-file input, the manifest path is relative to that file's containing directory. For a directory input, paths are relative to that directory. An empty directory gives a manifest without files, which **Verify** rejects.
+- **Check** verifies listed files and reports missing paths, size changes, digest changes, and read errors. A manifest that lists no files is an error. It uses the manifest's algorithm. An explicitly supplied `--algorithm` has to match. Files added to the tree after creation are outside the manifest's coverage.
 - **Duplicates** buckets by size, hashes same-size candidates, then streams their contents for exact comparison. Hard-link aliases are counted once. Each group reports the total logical size of the extra copies. Actual disk-space recovery depends on links elsewhere, compression, sparse files, snapshots, and filesystem deduplication. The command only reads files.
 
 Directory scans skip symbolic links, Windows reparse points, and special files. Paths in reports must be valid UTF-8. Portable manifest paths use `/` separators and plain relative names. The checker rejects absolute paths, traversal, alternate-data-stream syntax, and links below the verification root. Use a stable tree for a consistent result. A manifest records integrity against a baseline and carries no signature or authentication.

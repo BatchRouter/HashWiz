@@ -263,6 +263,7 @@ pub fn check(
         "unsupported manifest version {}",
         manifest.version
     );
+    ensure!(!manifest.files.is_empty(), "manifest lists no files");
     if let Some(algorithm) = algorithm {
         ensure!(
             manifest.algorithm == algorithm,

@@ -73,6 +73,19 @@ fn readable_path(path: &str) -> String {
     path.to_owned()
 }
 
+/// Error messages can quote names from a manifest, so escape their control characters.
+fn diagnostic(error: &anyhow::Error) -> String {
+    let mut text = String::new();
+    for ch in format!("{error:#}").chars() {
+        if ch.is_control() {
+            text.extend(ch.escape_default());
+        } else {
+            text.push(ch);
+        }
+    }
+    text
+}
+
 fn run(cli: Cli, out: &mut impl Write) -> Result<bool> {
     let jobs = cli.jobs.map_or_else(files::default_jobs, NonZeroUsize::get);
     let work = Work::default();
@@ -174,7 +187,7 @@ pub fn main(binary: &'static str) -> ExitCode {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
         Err(error) => {
-            eprintln!("{binary}: {error:#}");
+            eprintln!("{binary}: {}", diagnostic(&error));
             ExitCode::FAILURE
         }
     }

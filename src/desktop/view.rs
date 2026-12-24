@@ -197,9 +197,8 @@ impl App {
                 ui.add_space(metrics::GAP);
                 ui.label(match mode {
                     Mode::Hash => "No regular files were found in the selected paths.",
-                    Mode::Verify => "The manifest lists zero files.",
                     Mode::Duplicates => "No exact matches were found.",
-                    Mode::Create => unreachable!(),
+                    Mode::Create | Mode::Verify => unreachable!(),
                 });
                 return;
             }
