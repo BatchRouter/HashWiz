@@ -118,8 +118,9 @@ def dependency_notices(target):
             continue
         name, version = package["name"], package["version"]
         corewiz = name == "wiz-ui" and package["source"] == core_source
-        if corewiz:
-            url = f"{wiz_ui['git'].removesuffix('.git')}/tree/{wiz_ui['rev']}/crates/wiz-ui"
+        if corewiz or (name == "winit" and package["source"] == core_source):
+            folder = "crates/wiz-ui" if corewiz else "third-party/winit"
+            url = f"{wiz_ui['git'].removesuffix('.git')}/tree/{wiz_ui['rev']}/{folder}"
         elif package["source"] == "registry+https://github.com/rust-lang/crates.io-index":
             url = f"https://crates.io/crates/{name}/{version}"
         else:
@@ -130,7 +131,7 @@ def dependency_notices(target):
         if not texts:
             raise ValueError(f"Missing upstream license text: {name} {version}")
         label = f"{name} {version}"
-        lines.append(f"- [{label}](https://crates.io/crates/{name}/{version}) · {package['license'] or 'See license text below'}")
+        lines.append(f"- [{label}]({url}) · {package['license'] or 'See license text below'}")
         for license_text in texts:
             attributions[license_text].append(label)
     for license_text, labels in sorted(attributions.items(), key=lambda item: (item[1], item[0])):
