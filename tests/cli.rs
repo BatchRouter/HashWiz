@@ -209,6 +209,13 @@ fn rejects_unsafe_or_malformed_manifest_before_file_checks() {
     let output = run(root, &["check", "unsafe.json", "--root", "tree", "--json"]);
     assert_eq!(output.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&output.stderr).contains("duplicate manifest path"));
+
+    let manifest = json!({"version": 1, "algorithm": "sha256", "files": []});
+    fs::write(root.join("unsafe.json"), manifest.to_string()).unwrap();
+    let output = run(root, &["check", "unsafe.json", "--root", "tree", "--json"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("manifest lists no files"));
 }
 
 #[test]
