@@ -288,12 +288,15 @@ impl eframe::App for App {
 
         Header::new(PRODUCT).window().show_inside(ui, |bar| {
             bar.leading(|ui| {
+                // Only icons where the names would reach the buttons on the right.
+                let names = ui.available_width() >= 440.0;
                 for mode in Mode::ALL {
                     let (label, icon) = mode.tab();
+                    let tab = Button::tab(mode == self.mode, icon, label);
                     if ui
                         .add_enabled(
                             self.running.is_none(),
-                            Button::tab(mode == self.mode, icon, label),
+                            if names { tab } else { tab.icon_only() },
                         )
                         .clicked()
                     {
@@ -303,7 +306,7 @@ impl eframe::App for App {
             });
             bar.trailing(|ui| {
                 let button = Button::quiet(Icon::Settings, "Settings");
-                let button = if ui.ctx().content_rect().width() < 790.0 {
+                let button = if ui.ctx().content_rect().width() < 810.0 {
                     button.icon_only()
                 } else {
                     button
@@ -629,6 +632,46 @@ mod tests {
         app.start(ctx);
         let job = app.running.take().unwrap();
         job.result.recv_timeout(Duration::from_secs(10)).unwrap()
+    }
+
+    /// The header's buttons stay apart at every width.
+    #[test]
+    fn header_buttons_stay_apart() {
+        let ctx = egui::Context::default();
+        wiz_ui::configure_product_local(&ctx, PRODUCT);
+        let mut app = App::default();
+        let mut frame = eframe::Frame::_new_kittest();
+        for width in (570..=1300).step_by(5) {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(width as f32, 540.0),
+                )),
+                ..Default::default()
+            };
+            let _ = ctx.run_ui(input, |ui| eframe::App::ui(&mut app, ui, &mut frame));
+            let buttons: Vec<egui::Rect> = ctx.viewport(|viewport| {
+                let layers = viewport.prev_pass.widgets.layers();
+                layers
+                    .flat_map(|(_, widgets)| widgets)
+                    .filter(|widget| {
+                        widget.sense.senses_click()
+                            && !widget.sense.senses_drag()
+                            // The edges that resize the window are lower than any button.
+                            && widget.rect.height() > 20.0
+                            && widget.rect.bottom() < wiz_ui::header::HEIGHT
+                    })
+                    .map(|widget| widget.rect)
+                    .collect()
+            });
+            assert!(buttons.len() >= 8, "{width}: {buttons:?}");
+            for (index, a) in buttons.iter().enumerate() {
+                for b in &buttons[index + 1..] {
+                    let apart = !a.expand(0.9).intersects(b.expand(0.9));
+                    assert!(apart, "{width}: {a:?} and {b:?}");
+                }
+            }
+        }
     }
 
     #[test]
