@@ -40,6 +40,38 @@ pub fn default_jobs() -> usize {
 pub struct HashReport {
     pub algorithm: Algorithm,
     pub files: Vec<Record>,
+    pub skipped: Vec<Skipped>,
+}
+
+/// A file or folder that is missing from the results.
+#[derive(Serialize)]
+pub struct Skipped {
+    pub path: String,
+    pub reason: String,
+}
+
+impl Skipped {
+    pub fn new(path: &Path, error: &anyhow::Error) -> Self {
+        Self {
+            path: path.to_string_lossy().into_owned(),
+            reason: error.root_cause().to_string(),
+        }
+    }
+}
+
+/// Turns the failure of one file into a skip, so that the others still get results.
+pub fn or_skip<T>(
+    path: &Path,
+    work: &Work,
+    result: Result<T>,
+) -> Result<std::result::Result<T, Skipped>> {
+    match result {
+        Ok(value) => Ok(Ok(value)),
+        Err(error) => {
+            work.check()?;
+            Ok(Err(Skipped::new(path, &error)))
+        }
+    }
 }
 
 pub fn hash_paths(
@@ -48,15 +80,43 @@ pub fn hash_paths(
     algorithm: Algorithm,
     work: &Work,
 ) -> Result<HashReport> {
-    let entries = scan(paths, work)?;
+    let (entries, mut skipped) = scan(paths, work)?;
     work.phase("Calculating checksums", Some(entries.len()));
-    let files = map_parallel(&entries, jobs, |entry| {
-        let record = hash_record(entry, display_path(&entry.path)?, algorithm, work)?;
+    let results = map_parallel(&entries, jobs, |entry| {
+        let record =
+            display_path(&entry.path).and_then(|path| hash_record(entry, path, algorithm, work));
+        let record = or_skip(&entry.path, work, record)?;
         work.advance();
         Ok(record)
     })?;
+    let mut files = Vec::with_capacity(results.len());
+    for result in results {
+        match result {
+            Ok(record) => files.push(record),
+            Err(skip) => skipped.push(skip),
+        }
+    }
+    skipped.sort_by(|first, second| first.path.cmp(&second.path));
     work.check()?;
-    Ok(HashReport { algorithm, files })
+    Ok(HashReport {
+        algorithm,
+        files,
+        skipped,
+    })
+}
+
+/// A link the user names is followed. Links found below it are not.
+pub fn named_path(path: &Path) -> Result<PathBuf> {
+    let path: PathBuf = path.components().collect();
+    let inspect = || format!("inspect {path:?}");
+    if fs::symlink_metadata(&path)
+        .with_context(inspect)?
+        .file_type()
+        .is_symlink()
+    {
+        return path.canonicalize().with_context(inspect);
+    }
+    Ok(path)
 }
 
 pub struct ScannedFile {
@@ -102,12 +162,14 @@ pub fn map_parallel<T: Sync, R: Send>(
     pool.install(|| items.par_iter().map(run).collect())
 }
 
-pub fn scan(paths: &[PathBuf], work: &Work) -> Result<Vec<ScannedFile>> {
+/// Lists the files under the paths, and what could not be looked into.
+pub fn scan(paths: &[PathBuf], work: &Work) -> Result<(Vec<ScannedFile>, Vec<Skipped>)> {
     work.phase("Finding files", None);
     let mut files = BTreeMap::new();
+    let mut skipped = Vec::new();
     for path in paths {
         work.check()?;
-        let path: PathBuf = path.components().collect();
+        let path = named_path(path)?;
         let metadata = fs::symlink_metadata(&path).with_context(|| format!("inspect {path:?}"))?;
         ensure!(
             supported(&metadata),
@@ -126,13 +188,24 @@ pub fn scan(paths: &[PathBuf], work: &Work) -> Result<Vec<ScannedFile>> {
             .into_iter();
         while let Some(entry) = entries.next() {
             work.check()?;
-            let entry = entry.with_context(|| format!("walk {path:?}"))?;
+            let entry = match entry {
+                Ok(entry) => entry,
+                Err(error) => {
+                    let at = error.path().unwrap_or(&path).to_owned();
+                    skipped.push(Skipped::new(&at, &error.into()));
+                    continue;
+                }
+            };
             if entry.file_type().is_symlink() {
                 continue;
             }
-            let metadata = entry
-                .metadata()
-                .with_context(|| format!("inspect {:?}", entry.path()))?;
+            let metadata = match entry.metadata() {
+                Ok(metadata) => metadata,
+                Err(error) => {
+                    skipped.push(Skipped::new(entry.path(), &error.into()));
+                    continue;
+                }
+            };
             if !supported(&metadata) {
                 if entry.file_type().is_dir() {
                     entries.skip_current_dir();
@@ -144,10 +217,13 @@ pub fn scan(paths: &[PathBuf], work: &Work) -> Result<Vec<ScannedFile>> {
             }
         }
     }
-    Ok(files
+    skipped.sort_by(|first, second| first.path.cmp(&second.path));
+    skipped.dedup_by(|first, second| first.path == second.path);
+    let files = files
         .into_iter()
         .map(|(path, size)| ScannedFile { path, size })
-        .collect())
+        .collect();
+    Ok((files, skipped))
 }
 
 pub fn supported(metadata: &Metadata) -> bool {
@@ -332,6 +408,11 @@ fn reopen_verified(entry: &ScannedFile, hashed: &HashedFile) -> Result<File> {
         "file changed after hashing"
     );
     Ok(file)
+}
+
+/// Fails when the file is no longer the one that was hashed.
+pub fn unchanged(entry: &ScannedFile, hashed: &HashedFile) -> Result<()> {
+    reopen_verified(entry, hashed).map(drop)
 }
 
 pub fn same_contents(

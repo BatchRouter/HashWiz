@@ -77,9 +77,11 @@ Both executable names are installed. Use **hwz** for new commands. Existing **ha
 - **Check** verifies listed files and reports missing paths, size changes, digest changes, and read errors. A manifest that lists no files is an error. It uses the manifest's algorithm. An explicitly supplied `--algorithm` has to match. Files added to the tree after creation are outside the manifest's coverage.
 - **Duplicates** buckets by size, hashes same-size candidates, then streams their contents for exact comparison. Hard-link aliases are counted once. Each group reports the total logical size of the extra copies. Actual disk-space recovery depends on links elsewhere, compression, sparse files, snapshots, and filesystem deduplication. The command only reads files.
 
-Directory scans skip symbolic links, Windows reparse points, and special files. Paths in reports must be valid UTF-8. Portable manifest paths use `/` separators and plain relative names. The checker rejects absolute paths, traversal, alternate-data-stream syntax, and links below the verification root. Use a stable tree for a consistent result. A manifest records integrity against a baseline and carries no signature or authentication.
+When **Hash** or **Duplicates** cannot read a file or folder, or a file changes while being read, it finishes the rest and lists what it skipped (`skipped` in JSON). **Create** stops instead, so that a manifest never leaves files out.
 
-Pass `--json` on either side of the subcommand. Completed operations write one report to stdout. Operational diagnostics go to stderr. Exit status `0` means success, including an empty duplicate result. Status `1` indicates failed verification or an operational error. Status `2` indicates invalid CLI usage. [Commands and JSON examples](https://batchrouter.github.io/DocWiz/hashwiz/)
+Directory scans skip symbolic links, Windows reparse points, and special files. A link that you name yourself is followed. Paths in reports must be valid UTF-8. Portable manifest paths use `/` separators and plain relative names. The checker rejects absolute paths, traversal, alternate-data-stream syntax, and links below the verification root. Use a stable tree for a consistent result. A manifest records integrity against a baseline and carries no signature or authentication.
+
+Pass `--json` on either side of the subcommand. Completed operations write one report to stdout. Operational diagnostics go to stderr. Exit status `0` means success, including an empty duplicate result. Status `1` indicates failed verification, skipped files or folders, or an operational error. Status `2` indicates invalid CLI usage. [Commands and JSON examples](https://batchrouter.github.io/DocWiz/hashwiz/)
 
 ## Research and benchmarks
 

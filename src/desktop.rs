@@ -8,7 +8,7 @@ use wiz_ui::settings::{SettingsPage, SettingsState, settings_card, settings_view
 use wiz_ui::{Button, Header, Icon, Product, fonts, metrics};
 
 use crate::duplicates::{self, DuplicateReport};
-use crate::files::{self, Algorithm, HashReport};
+use crate::files::{self, Algorithm, HashReport, Skipped};
 use crate::manifest::{self, CheckReport, CheckStatus, CreateReport};
 use crate::work::Work;
 
@@ -215,6 +215,14 @@ impl Report {
                     algorithm_name(report.algorithm)
                 ),
             ),
+        }
+    }
+
+    fn skipped(&self) -> &[Skipped] {
+        match self {
+            Self::Hash(report) => &report.skipped,
+            Self::Duplicates(report) => &report.skipped,
+            Self::Created(_) | Self::Verified(..) => &[],
         }
     }
 
