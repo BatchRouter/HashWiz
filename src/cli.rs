@@ -75,8 +75,12 @@ fn readable_path(path: &str) -> String {
 
 /// Error messages can quote names from a manifest, so escape their control characters.
 fn diagnostic(error: &anyhow::Error) -> String {
+    escape(&format!("{error:#}"))
+}
+
+fn escape(message: &str) -> String {
     let mut text = String::new();
-    for ch in format!("{error:#}").chars() {
+    for ch in message.chars() {
         if ch.is_control() {
             text.extend(ch.escape_default());
         } else {
@@ -84,6 +88,26 @@ fn diagnostic(error: &anyhow::Error) -> String {
         }
     }
     text
+}
+
+/// Says on stderr what the results leave out. True when they are complete.
+fn complete(out: &mut impl Write, skipped: &[files::Skipped]) -> Result<bool> {
+    if skipped.is_empty() {
+        return Ok(true);
+    }
+    out.flush()?;
+    for skip in skipped {
+        eprintln!(
+            "Skipped {}: {}",
+            readable_path(&skip.path),
+            escape(&skip.reason)
+        );
+    }
+    eprintln!(
+        "Results are incomplete. Files and folders skipped: {}.",
+        skipped.len()
+    );
+    Ok(false)
 }
 
 fn run(cli: Cli, out: &mut impl Write) -> Result<bool> {
@@ -102,6 +126,7 @@ fn run(cli: Cli, out: &mut impl Write) -> Result<bool> {
                     writeln!(out, "{}  {}", file.digest, readable_path(&file.path))?;
                 }
             }
+            return complete(out, &report.skipped);
         }
         Command::Create { path, output } => {
             let report = manifest::create(&path, &output, jobs, algorithm, &work)?;
@@ -161,6 +186,7 @@ fn run(cli: Cli, out: &mut impl Write) -> Result<bool> {
                     report.reclaimable_bytes
                 )?;
             }
+            return complete(out, &report.skipped);
         }
     }
     Ok(true)

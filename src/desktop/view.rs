@@ -181,13 +181,18 @@ impl App {
             };
             let (summary, detail) = report.summary();
             let label = fonts::weight(ui.ctx(), summary, fonts::LABEL).size(17.0);
-            let warning = matches!(report.as_ref(), Report::Verified(report, _) if !report.ok);
+            let skipped = report.skipped();
+            let warning = !skipped.is_empty()
+                || matches!(report.as_ref(), Report::Verified(report, _) if !report.ok);
             ui.label(if warning {
                 label.color(ui.visuals().warn_fg_color)
             } else {
                 label
             });
             ui.label(egui::RichText::new(detail).color(wiz_ui::palette(ui.ctx()).muted));
+            if !skipped.is_empty() {
+                show_skipped(ui, skipped);
+            }
             if let Report::Created(report) = report.as_ref() {
                 ui.add_space(metrics::GAP);
                 ui.label(&report.manifest);
@@ -415,6 +420,30 @@ fn show_notice(ui: &mut Ui, notice: &Notice) {
             ui.label(message);
         }
     }
+}
+
+fn show_skipped(ui: &mut Ui, skipped: &[Skipped]) {
+    ui.add_space(metrics::GAP);
+    ui.colored_label(
+        ui.visuals().warn_fg_color,
+        format!(
+            "Results are incomplete. {} could not be read.",
+            count_label(skipped.len(), "file or folder", "files or folders")
+        ),
+    );
+    egui::ScrollArea::vertical()
+        .id_salt("skipped")
+        .max_height(100.0)
+        .show_rows(ui, 22.0, skipped.len(), |ui, rows| {
+            for index in rows {
+                let line = format!("{}: {}", skipped[index].path, skipped[index].reason);
+                ui.add_sized(
+                    [ui.available_width(), 22.0],
+                    egui::Label::new(&line).truncate(),
+                )
+                .on_hover_text(&line);
+            }
+        });
 }
 
 fn show_digest(ui: &mut Ui, digest: &str) {
