@@ -133,23 +133,40 @@ pub fn create(
         }
     }
 
-    let input: PathBuf = input.components().collect();
-    let files = files::scan(std::slice::from_ref(&input), work)?;
+    let input = files::named_path(input)?;
+    let (files, skipped) = files::scan(std::slice::from_ref(&input), work)?;
+    // A manifest that leaves files out would pass a check it should fail.
+    if let Some(skip) = skipped.first() {
+        bail!("cannot read {:?}: {}", skip.path, skip.reason);
+    }
     let base = if input.is_dir() {
         &input
     } else {
         input.parent().context("find manifest input parent")?
     };
-    work.phase("Calculating manifest checksums", Some(files.len()));
-    let records = files::map_parallel(&files, jobs, |entry| {
+    // Every name is looked at before any file is read.
+    let mut named = Vec::with_capacity(files.len());
+    let mut refused = Vec::new();
+    for entry in &files {
         let relative = entry.path.strip_prefix(base)?;
-        let parts = relative
+        let path = relative
             .iter()
-            .map(|part| part.to_str().context("manifest path is not valid UTF-8"))
-            .collect::<Result<Vec<_>>>()?;
-        let path = parts.join("/");
-        validate_path(&path)?;
-        let record = files::hash_record(entry, path, algorithm, work)?;
+            .map(|part| part.to_str())
+            .collect::<Option<Vec<_>>>()
+            .map(|parts| parts.join("/"));
+        match path {
+            Some(path) if validate_path(&path).is_ok() => named.push((entry, path)),
+            _ => refused.push(format!("{relative:?}")),
+        }
+    }
+    ensure!(
+        refused.is_empty(),
+        "names that are not portable to every system, rename or move these files: {}",
+        refused.join(", ")
+    );
+    work.phase("Calculating manifest checksums", Some(named.len()));
+    let records = files::map_parallel(&named, jobs, |(entry, path)| {
+        let record = files::hash_record(entry, path.clone(), algorithm, work)?;
         work.advance();
         Ok(record)
     })?;
@@ -174,7 +191,16 @@ pub fn write_new_json(
     work: &Work,
 ) -> Result<()> {
     work.check()?;
-    let mut temporary = tempfile::NamedTempFile::new_in(parent(output))
+    let builder = &mut tempfile::Builder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // Temporary files are private by default. Let the umask decide, as for
+        // any other new file.
+        builder.permissions(fs::Permissions::from_mode(0o666));
+    }
+    let mut temporary = builder
+        .tempfile_in(parent(output))
         .with_context(|| format!("create temporary {label} for {output:?}"))?;
     {
         let writer = work.write_through(temporary.as_file_mut());
@@ -263,6 +289,7 @@ pub fn check(
         "unsupported manifest version {}",
         manifest.version
     );
+    ensure!(!manifest.files.is_empty(), "manifest lists no files");
     if let Some(algorithm) = algorithm {
         ensure!(
             manifest.algorithm == algorithm,
@@ -285,14 +312,11 @@ pub fn check(
         .collect::<Result<Vec<_>>>()?;
 
     let root: PathBuf = root.unwrap_or_else(|| parent(path)).components().collect();
-    let metadata = fs::symlink_metadata(&root).with_context(|| format!("inspect root {root:?}"))?;
-    ensure!(
-        metadata.is_dir() && files::supported(&metadata),
-        "expected a regular directory at {root:?}"
-    );
+    // The root itself may be a link, as /tmp is on macOS. Links below it are refused.
     let root = root
         .canonicalize()
-        .with_context(|| format!("resolve root {root:?}"))?;
+        .with_context(|| format!("inspect root {root:?}"))?;
+    ensure!(root.is_dir(), "expected a directory at {root:?}");
     work.phase("Verifying listed files", Some(entries.len()));
     let files = files::map_parallel(&entries, jobs, |&(record, digest)| {
         work.check()?;

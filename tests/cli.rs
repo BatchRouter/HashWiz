@@ -26,6 +26,33 @@ fn report(output: Output, code: i32) -> Value {
 }
 
 #[test]
+fn sha256_matches_empty_and_multi_buffer_vectors() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::write(root.join("empty"), []).unwrap();
+    fs::write(root.join("million"), vec![b'a'; 1_000_000]).unwrap();
+    let value = report(
+        run(
+            root,
+            &["hash", "--json", "-a", "sha256", "empty", "million"],
+        ),
+        0,
+    );
+    let files = value["files"].as_array().unwrap();
+    assert_eq!(files.len(), 2);
+    assert_eq!(files[0]["path"], "empty");
+    assert_eq!(
+        files[0]["digest"],
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    );
+    assert_eq!(files[1]["path"], "million");
+    assert_eq!(
+        files[1]["digest"],
+        "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"
+    );
+}
+
+#[test]
 fn hashes_files_and_trees_with_both_algorithms() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
@@ -182,6 +209,29 @@ fn rejects_unsafe_or_malformed_manifest_before_file_checks() {
     let output = run(root, &["check", "unsafe.json", "--root", "tree", "--json"]);
     assert_eq!(output.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&output.stderr).contains("duplicate manifest path"));
+
+    let manifest = json!({"version": 1, "algorithm": "sha256", "files": []});
+    fs::write(root.join("unsafe.json"), manifest.to_string()).unwrap();
+    let output = run(root, &["check", "unsafe.json", "--root", "tree", "--json"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("manifest lists no files"));
+}
+
+#[test]
+fn manifest_errors_escape_control_characters() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let manifest = json!({"version": 1, "algorithm": "sha256", "files": [], "\u{1b}[2J\nok": 1});
+    fs::write(root.join("checksums.json"), manifest.to_string()).unwrap();
+    let output = run(root, &["check", "checksums.json"]);
+    assert_eq!(output.status.code(), Some(1));
+    let message = String::from_utf8(output.stderr).unwrap();
+    assert!(message.contains("unknown field"));
+    assert!(
+        !message.trim_end().contains(char::is_control),
+        "{message:?}"
+    );
 }
 
 #[test]
@@ -214,7 +264,9 @@ fn excludes_links_from_walks_and_manifest_checks() {
 
     let results = report(run(root, &["hash", "tree", "--json"]), 0);
     assert_eq!(results["files"], json!([]));
-    assert_eq!(run(root, &["hash", "tree/linked/"]).status.code(), Some(1));
+    // A link that the user names is followed.
+    let results = report(run(root, &["hash", "tree/linked/", "--json"]), 0);
+    assert_eq!(results["files"].as_array().unwrap().len(), 1);
     let manifest = json!({
         "version": 1,
         "algorithm": "sha256",
@@ -229,6 +281,93 @@ fn excludes_links_from_walks_and_manifest_checks() {
         1,
     );
     assert_eq!(result["files"][0]["status"], "error");
+}
+
+#[cfg(unix)]
+#[test]
+fn unreadable_folders_are_reported_and_the_rest_still_listed() {
+    use std::os::unix::fs::PermissionsExt;
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fs::write(root.join("a"), b"abc").unwrap();
+    fs::write(root.join("b"), b"abc").unwrap();
+    let locked = root.join("locked");
+    fs::create_dir(&locked).unwrap();
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+    // Root reads the folder anyway.
+    if fs::read_dir(&locked).is_ok() {
+        return;
+    }
+    let duplicates = run(root, &["duplicates", ".", "--json"]);
+    let hash = run(root, &["hash", "."]);
+    let create = run(root, &["create", ".", "-o", "checksums.json"]);
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o700)).unwrap();
+
+    let result = report(duplicates, 1);
+    assert_eq!(result["groups"][0]["paths"].as_array().unwrap().len(), 2);
+    assert!(
+        result["skipped"][0]["path"]
+            .as_str()
+            .unwrap()
+            .ends_with("locked")
+    );
+    assert_eq!(hash.status.code(), Some(1));
+    assert_eq!(String::from_utf8(hash.stdout).unwrap().lines().count(), 2);
+    assert!(String::from_utf8_lossy(&hash.stderr).contains("Results are incomplete"));
+    assert_eq!(create.status.code(), Some(1));
+    assert!(!root.join("checksums.json").exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn new_manifests_get_the_usual_file_permissions() {
+    use std::os::unix::fs::PermissionsExt;
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fs::write(root.join("example.txt"), b"abc").unwrap();
+    let args = ["create", "example.txt", "-o", "checksums.json"];
+    assert!(run(root, &args).status.success());
+    let mode = |name| fs::metadata(root.join(name)).unwrap().permissions().mode();
+    assert_eq!(mode("checksums.json"), mode("example.txt"));
+}
+
+#[cfg(unix)]
+#[test]
+fn follows_a_linked_manifest_folder_and_linked_arguments() {
+    use std::os::unix::fs::symlink;
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fs::create_dir(root.join("real")).unwrap();
+    fs::write(root.join("real/example.txt"), b"abc").unwrap();
+    symlink("real", root.join("linked")).unwrap();
+    symlink("real/example.txt", root.join("file-link")).unwrap();
+    let args = ["create", "linked", "-o", "linked/checksums.json", "--json"];
+    assert_eq!(report(run(root, &args), 0)["files_written"], 1);
+    report(run(root, &["check", "linked/checksums.json", "--json"]), 0);
+    let result = report(run(root, &["hash", "file-link", "--json"]), 0);
+    assert_eq!(result["files"][0]["digest"], BLAKE3_ABC);
+}
+
+#[cfg(unix)]
+#[test]
+fn create_lists_every_unportable_name_before_reading_files() {
+    use std::os::unix::fs::PermissionsExt;
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fs::create_dir(root.join("tree")).unwrap();
+    for name in ["a-locked", "b 12:00.log", "what?.txt"] {
+        fs::write(root.join("tree").join(name), b"abc").unwrap();
+    }
+    // Reading this first would fail with a permission error instead.
+    let locked = root.join("tree/a-locked");
+    fs::set_permissions(locked, fs::Permissions::from_mode(0o000)).unwrap();
+    let output = run(root, &["create", "tree", "-o", "checksums.json", "-j", "1"]);
+    assert_eq!(output.status.code(), Some(1));
+    let message = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        message.contains("b 12:00.log") && message.contains("what?.txt"),
+        "{message}"
+    );
 }
 
 #[test]
