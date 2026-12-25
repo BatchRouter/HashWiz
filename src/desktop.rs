@@ -21,7 +21,7 @@ pub fn launch() -> Result<(), Box<dyn std::error::Error>> {
         eframe::NativeOptions {
             viewport: wiz_ui::frameless(egui::ViewportBuilder::default())
                 .with_icon(icon)
-                .with_app_id("io.github.batchrouter.hashwiz")
+                .with_app_id("com.batchrouter.HashWiz")
                 .with_title("HashWiz")
                 .with_inner_size([1130.0, 750.0])
                 .with_min_inner_size([570.0, 460.0]),
