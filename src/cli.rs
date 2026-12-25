@@ -60,9 +60,26 @@ enum Command {
     },
 }
 
+/// JSON leaves DEL and the C1 controls as they are, and a terminal can act on them. The escaped
+/// form decodes to the same text.
+fn json_text(value: &impl Serialize) -> serde_json::Result<String> {
+    let text = serde_json::to_string(value)?;
+    if !text.contains(char::is_control) {
+        return Ok(text);
+    }
+    let mut escaped = String::with_capacity(text.len() + 16);
+    for ch in text.chars() {
+        if ch.is_control() {
+            escaped.push_str(&format!("\\u{:04x}", ch as u32));
+        } else {
+            escaped.push(ch);
+        }
+    }
+    Ok(escaped)
+}
+
 fn json_report(out: &mut impl Write, report: &impl Serialize) -> Result<()> {
-    serde_json::to_writer(&mut *out, report)?;
-    writeln!(out)?;
+    writeln!(out, "{}", json_text(report)?)?;
     Ok(())
 }
 
@@ -268,5 +285,13 @@ mod tests {
         ] {
             assert!(!is_desktop_alias(Path::new(name)), "{name}");
         }
+    }
+
+    #[test]
+    fn json_escapes_the_controls_a_terminal_acts_on() {
+        let name = "a\u{9b}31m\u{7f}\u{1b}é";
+        let text = super::json_text(&name).unwrap();
+        assert_eq!(text, r#""a\u009b31m\u007f\u001bé""#);
+        assert_eq!(serde_json::from_str::<String>(&text).unwrap(), name);
     }
 }
