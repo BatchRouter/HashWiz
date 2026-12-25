@@ -1,6 +1,6 @@
 [package]
 name = "hashwiz"
-version = "0.2.2"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.92"
 description = "Parallel file and directory checksums, manifests, and duplicate discovery"
@@ -10,6 +10,11 @@ homepage = "https://batchrouter.github.io/HashWiz/"
 categories = ["command-line-utilities", "filesystem"]
 
 default-run = "hwz"
+
+[[bin]]
+name = "hashwiz-desktop"
+path = "src/bin/hashwiz-desktop.rs"
+required-features = ["desktop"]
 
 [workspace]
 

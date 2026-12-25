@@ -1,0 +1,28 @@
+# What BuildWiz needs to know about HashWiz. All settings:
+# https://github.com/BatchRouter/BuildWiz#settings
+name = "HashWiz"
+id = "com.batchrouter.HashWiz"
+publisher = "BatchRouter <hello@batchrouter.com>"
+publisher-url = "https://batchrouter.com"
+git-libraries = ["BatchRouter/CoreWiz"]
+commands = ["hwz"]
+window = "hashwiz-desktop"
+# StartWiz, Scoop and the install scripts know the archives by these names.
+archives = "hashwiz-{version}-{target}"
+summary = "Check file integrity and find duplicate files"
+description = """
+HashWiz makes BLAKE3 and SHA-256 checksums, checks files against a saved
+manifest and finds files with the same content, in a window or a terminal."""
+
+[linux]
+categories = "Utility;FileTools;"
+section = "utils"
+
+[windows]
+# Never change it: an update finds the installed copy by this id.
+id = "45198B8E-6EF8-40C9-ADEC-56EF178AFFAC"
+
+[test]
+desktop-command = "hwz desktop"
+install = ["cargo test --locked --release --target {target}"]
+install-restores = ["windows"]
