@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#13171f">
+  <meta name="color-scheme" content="dark">
   <link rel="icon" href="assets/hashwiz.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/product.css">
   <!-- wiz:assets -->
@@ -12,13 +14,13 @@
   <!-- /wiz:assets -->
   <!-- wiz:seo -->
   <title>HashWiz | File Checksums and Duplicate Reports</title>
-  <meta name="description" content="Calculate BLAKE3 or SHA-256 digests, verify portable manifests and find identical file contents with HashWiz.">
+  <meta name="description" content="Calculate BLAKE3 or SHA-256 checksums, verify portable manifests and find identical file contents with HashWiz.">
   <link rel="canonical" href="https://batchrouter.github.io/HashWiz/">
   <meta name="robots" content="max-image-preview:large">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HashWiz">
   <meta property="og:title" content="HashWiz | File Checksums and Duplicate Reports">
-  <meta property="og:description" content="Calculate BLAKE3 or SHA-256 digests, verify portable manifests and find identical file contents with HashWiz.">
+  <meta property="og:description" content="Calculate BLAKE3 or SHA-256 checksums, verify portable manifests and find identical file contents with HashWiz.">
   <meta property="og:url" content="https://batchrouter.github.io/HashWiz/">
   <meta property="og:image" content="https://batchrouter.github.io/HashWiz/assets/social-card.png">
   <meta property="og:image:type" content="image/png">
@@ -27,7 +29,7 @@
   <meta property="og:image:alt" content="HashWiz creates and verifies file checksums and detects identical files.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="HashWiz | File Checksums and Duplicate Reports">
-  <meta name="twitter:description" content="Calculate BLAKE3 or SHA-256 digests, verify portable manifests and find identical file contents with HashWiz.">
+  <meta name="twitter:description" content="Calculate BLAKE3 or SHA-256 checksums, verify portable manifests and find identical file contents with HashWiz.">
   <meta name="twitter:image" content="https://batchrouter.github.io/HashWiz/assets/social-card.png">
   <meta name="twitter:image:alt" content="HashWiz creates and verifies file checksums and detects identical files.">
   <script type="application/ld+json">
@@ -35,7 +37,8 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "url": "https://batchrouter.github.io/HashWiz/",
-    "description": "Calculate BLAKE3 or SHA-256 digests, verify portable manifests and find identical file contents with HashWiz.",
+    "description": "Calculate BLAKE3 or SHA-256 checksums, verify portable manifests and find identical file contents with HashWiz.",
+    "softwareVersion": "0.3.0",
     "publisher": {
       "@type": "Organization",
       "name": "BatchRouter",
@@ -79,17 +82,17 @@
   <section class="hero" aria-labelledby="page-title">
     <div class="frame hero-grid">
       <div class="hero-copy">
-        <h1 id="page-title">Hash and verify your files.</h1>
+        <h1 id="page-title">Hash and verify your files</h1>
         <p>Check that a backup or transfer matches its original bytes. Create portable checksum manifests and find exact duplicates across a directory tree.</p>
         <div class="ewz-panel">
-          <a class="button button-primary ewz-download" href="https://github.com/BatchRouter/StartWiz/releases/latest/download/StartWiz-Setup.ewz">Download universal installer <span class="ewz-extension">.ewz</span></a>
+          <a class="button button-primary ewz-download" href="https://github.com/BatchRouter/HashWiz/releases/latest/download/HashWiz-Setup.ewz">Download universal installer <span class="ewz-extension">.ewz</span></a>
           <p class="ewz-platforms">Windows, macOS and Linux, on x64 and ARM64</p>
-          <p>Open the file with <a href="https://batchrouter.github.io/ExeWiz/">ExeWiz</a>. In StartWiz, tick HashWiz and choose Install. You can also use a native download below.</p>
-          <p><a href="https://github.com/BatchRouter/StartWiz/releases/latest/download/SHA256SUMS">Installer SHA-256 checksums</a></p>
+          <p>Open the file with <a href="https://batchrouter.github.io/ExeWiz/">ExeWiz</a>.</p>
+          <p><a href="https://github.com/BatchRouter/HashWiz/releases/latest/download/SHA256SUMS">Installer SHA-256 checksums</a></p>
+          <p>Version 0.3.0</p>
         </div>
         <div class="actions">
           <a class="ewz-alternative" href="#install">Native installers</a>
-          <a class="button" href="#desktop">Desktop app</a>
           <a class="button" href="#usage">See commands</a>
         </div>
       </div>
@@ -160,29 +163,25 @@ Checked 2 files using blake3.</code></pre>
     <section class="section" id="install" aria-labelledby="install-title">
       <h2 id="install-title">Install HashWiz</h2>
       <p>HashWiz v0.3.0 has installers and portable builds for Windows, macOS and Linux. The installers verify the release archive against the SHA-256 manifest.</p>
-      <div class="ewz-panel">
-        <a class="button button-primary ewz-download" href="https://github.com/BatchRouter/StartWiz/releases/latest/download/StartWiz-Setup.ewz">Download universal installer <span class="ewz-extension">.ewz</span></a>
-        <p class="ewz-platforms">Windows, macOS and Linux, on x64 and ARM64</p>
-        <p>Open the file with <a href="https://batchrouter.github.io/ExeWiz/">ExeWiz</a>. In StartWiz, tick HashWiz and choose Install. You can also use a native download below.</p>
-        <p><a href="https://github.com/BatchRouter/StartWiz/releases/latest/download/SHA256SUMS">Installer SHA-256 checksums</a></p>
-      </div>
       <div class="install-grid">
         <article class="install-card">
           <h3>Windows</h3>
           <p>Run in 64-bit PowerShell.</p>
-          <pre tabindex="0"><code>Invoke-WebRequest https://batchrouter.github.io/HashWiz/install.ps1 -OutFile install.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 v0.3.0
-&amp; &quot;$env:LOCALAPPDATA\HashWiz\hwz.exe&quot; --version</code></pre>
+          <pre data-wiz-copy tabindex="0"><code>&amp; ([scriptblock]::Create((irm https://github.com/BatchRouter/HashWiz/releases/download/v0.3.0/install.ps1))) v0.3.0</code></pre>
         </article>
         <article class="install-card">
           <h3>macOS and Linux</h3>
-          <p>Run in a POSIX shell with curl. macOS supports Intel and Apple Silicon. Linux packages target x64 and ARM64 with glibc.</p>
-          <pre tabindex="0"><code>curl -fsSLo install.sh https://batchrouter.github.io/HashWiz/install.sh
-sh ./install.sh v0.3.0
-&quot;${XDG_BIN_HOME:-$HOME/.local/bin}/hwz&quot; --version</code></pre>
+          <p>Run in a POSIX shell with curl. macOS supports Intel and Apple silicon. Linux packages target x64 and ARM64 with glibc.</p>
+          <pre data-wiz-copy tabindex="0"><code>curl -fsSL https://github.com/BatchRouter/HashWiz/releases/download/v0.3.0/install.sh | sh -s -- v0.3.0</code></pre>
         </article>
       </div>
       <p>Add <code>%LOCALAPPDATA%\HashWiz</code> on Windows or <code>${XDG_BIN_HOME:-$HOME/.local/bin}</code> on macOS and Linux to your <code>PATH</code> to use <code>hwz</code> by name. Both executables are installed, including the <code>hashwiz</code> compatibility command.</p>
+      <p>Check it with <code>hwz --version</code>.</p>
+      <p>The files are not signed by Microsoft or Apple, so Windows and macOS may warn when you open them.</p>
+      <div class="install-card">
+        <p>With <a href="https://scoop.sh/">Scoop</a> on Windows:</p>
+        <pre data-wiz-copy tabindex="0"><code>scoop install https://raw.githubusercontent.com/BatchRouter/StartWiz/main/bucket/hashwiz.json</code></pre>
+      </div>
       <h3 class="notes">Installers</h3>
       <ul class="downloads" role="list">
         <li><a href="https://github.com/BatchRouter/HashWiz/releases/download/v0.3.0/HashWiz-Setup.ewz">HashWiz-Setup.ewz for every system, with ExeWiz</a></li>
@@ -200,7 +199,7 @@ sh ./install.sh v0.3.0
         <li><a href="https://github.com/BatchRouter/HashWiz/releases/download/v0.3.0/hashwiz-0.3.0-x86_64-pc-windows-msvc.zip">Windows x64 ZIP</a></li>
         <li><a href="https://github.com/BatchRouter/HashWiz/releases/download/v0.3.0/hashwiz-0.3.0-aarch64-pc-windows-msvc.zip">Windows ARM64 ZIP</a></li>
         <li><a href="https://github.com/BatchRouter/HashWiz/releases/download/v0.3.0/hashwiz-0.3.0-x86_64-apple-darwin.tar.gz">macOS Intel tar.gz</a></li>
-        <li><a href="https://github.com/BatchRouter/HashWiz/releases/download/v0.3.0/hashwiz-0.3.0-aarch64-apple-darwin.tar.gz">macOS Apple Silicon tar.gz</a></li>
+        <li><a href="https://github.com/BatchRouter/HashWiz/releases/download/v0.3.0/hashwiz-0.3.0-aarch64-apple-darwin.tar.gz">macOS Apple silicon tar.gz</a></li>
         <li><a href="https://github.com/BatchRouter/HashWiz/releases/download/v0.3.0/hashwiz-0.3.0-x86_64-unknown-linux-gnu.tar.gz">Linux x64 tar.gz</a></li>
         <li><a href="https://github.com/BatchRouter/HashWiz/releases/download/v0.3.0/hashwiz-0.3.0-aarch64-unknown-linux-gnu.tar.gz">Linux ARM64 tar.gz</a></li>
         <li><a href="https://github.com/BatchRouter/HashWiz/releases/download/v0.3.0/hashwiz-linux-x64.AppImage">Linux x64 AppImage</a></li>
@@ -232,6 +231,11 @@ sh ./install.sh v0.3.0
       </div>
       <p>The run used HashWiz 0.1.0, CertUtil 10.0.26100.8115, a Ryzen 5 3600 and a Kingston A2000 NVMe SSD. The timings include process startup and stdout capture.</p>
       <p class="notes"><a href="https://github.com/BatchRouter/HashWiz#research-and-benchmarks">Method and comparison</a> <a href="https://github.com/BatchRouter/HashWiz/blob/main/benchmarks/windows-ryzen3600.csv">Raw samples</a> <a href="https://github.com/BatchRouter/HashWiz/blob/main/benchmarks/run.py">Fixture and runner</a></p>
+    </section>
+    <section class="section" aria-labelledby="related-title">
+      <h2 id="related-title">Goes well with</h2>
+      <p><a href="https://batchrouter.github.io/CopyWiz/">CopyWiz</a>: Copy a folder, verify every byte and see which file details made it across.</p>
+      <p><a href="https://batchrouter.github.io/ZipWiz/">ZipWiz</a>: Pack, browse, test and restore archives from the desktop or the command line.</p>
     </section>
   </div>
 </main>
