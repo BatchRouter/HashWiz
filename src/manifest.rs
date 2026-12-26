@@ -191,30 +191,15 @@ pub fn write_new_json(
     work: &Work,
 ) -> Result<()> {
     work.check()?;
-    let builder = &mut tempfile::Builder::new();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        // Temporary files are private by default. Let the umask decide, as for
-        // any other new file.
-        builder.permissions(fs::Permissions::from_mode(0o666));
-    }
-    let mut temporary = builder
-        .tempfile_in(parent(output))
-        .with_context(|| format!("create temporary {label} for {output:?}"))?;
-    {
-        let writer = work.write_through(temporary.as_file_mut());
-        let mut writer = BufWriter::new(writer);
+    wiz_base::save::create_with(output, |file| {
+        let mut writer = BufWriter::new(work.write_through(file));
         serde_json::to_writer_pretty(&mut writer, data)?;
         writer.write_all(b"\n")?;
         writer.flush()?;
-    }
-    temporary.as_file().sync_all()?;
-    work.check()?;
-    temporary
-        .persist_noclobber(output)
-        .with_context(|| format!("save new {label} {output:?}"))?;
-    Ok(())
+        // The file takes its name after this, so a cancelled save leaves nothing behind.
+        work.check().map_err(io::Error::other)
+    })
+    .with_context(|| format!("save new {label} {output:?}"))
 }
 
 fn inspect_under(root: &Path, relative: &str) -> Result<Option<(PathBuf, Metadata)>> {

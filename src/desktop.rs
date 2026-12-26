@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use anyhow::Result;
 use eframe::egui::{self, Frame, Key, Margin, Modifiers, Ui};
+use wiz_base::size::size;
 use wiz_ui::settings::{SettingsPage, SettingsState, settings_card, settings_view};
 use wiz_ui::{Button, Header, Icon, Product, fonts, metrics};
 
@@ -211,7 +212,7 @@ impl Report {
                 format!(
                     "{} scanned · {} logical reclaimable · {}",
                     count_label(report.files_scanned, "file", "files"),
-                    size_label(report.reclaimable_bytes),
+                    size(report.reclaimable_bytes),
                     algorithm_name(report.algorithm)
                 ),
             ),
@@ -239,7 +240,7 @@ impl Report {
         match self {
             Self::Hash(report) => {
                 let file = &report.files[index];
-                (file.path.clone(), size_label(file.size))
+                (file.path.clone(), size(file.size))
             }
             Self::Verified(report, _) => {
                 let file = &report.files[index];
@@ -253,7 +254,7 @@ impl Report {
                         count_label(group.paths.len(), "file", "files"),
                         group.paths[0]
                     ),
-                    size_label(group.reclaimable_bytes),
+                    size(group.reclaimable_bytes),
                 )
             }
             Self::Created(_) => unreachable!("creation results do not contain rows"),
@@ -601,23 +602,6 @@ fn algorithm_name(algorithm: Algorithm) -> &'static str {
 
 fn count_label(count: usize, singular: &str, plural: &str) -> String {
     format!("{count} {}", if count == 1 { singular } else { plural })
-}
-
-fn size_label(bytes: u64) -> String {
-    let mut value = bytes as f64;
-    let mut unit = "B";
-    for next in ["KiB", "MiB", "GiB", "TiB", "PiB", "EiB"] {
-        if value < 1024.0 {
-            break;
-        }
-        value /= 1024.0;
-        unit = next;
-    }
-    if unit == "B" {
-        format!("{bytes} B")
-    } else {
-        format!("{value:.1} {unit}")
-    }
 }
 
 mod view;
