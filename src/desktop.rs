@@ -16,7 +16,7 @@ const PRODUCT: Product = Product::HashWiz;
 
 pub fn launch() -> Result<(), Box<dyn std::error::Error>> {
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/hashwiz.png"))?;
-    eframe::run_native(
+    wiz_ui::start::run(
         "HashWiz",
         eframe::NativeOptions {
             viewport: wiz_ui::frameless(egui::ViewportBuilder::default())
