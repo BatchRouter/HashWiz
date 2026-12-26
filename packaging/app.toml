@@ -4,7 +4,7 @@ name = "HashWiz"
 id = "com.batchrouter.HashWiz"
 publisher = "BatchRouter <hello@batchrouter.com>"
 publisher-url = "https://batchrouter.com"
-git-libraries = ["BatchRouter/CoreWiz"]
+git-libraries = ["BatchRouter/CoreWiz", "BatchRouter/DesignWiz"]
 commands = ["hwz"]
 window = "hashwiz-desktop"
 # StartWiz, Scoop and the install scripts know the archives by these names.
