@@ -12,13 +12,11 @@ permissions: {}
 
 jobs:
   website:
-    uses: BatchRouter/BuildWiz/.github/workflows/pages.yml@9feb6a9f75e09a4ae7cd9067be6882770e909189
+    uses: BatchRouter/BuildWiz/.github/workflows/pages.yml@0f4976d430ca4a06e64aadc8c05f3f84d5b96c9b
     permissions:
       contents: read
       pages: write
       id-token: write
-    with:
-      files: scripts/install.ps1 scripts/install.sh
 
   # The name the branch rules of this repository ask for.
   checks:

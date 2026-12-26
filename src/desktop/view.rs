@@ -406,7 +406,7 @@ fn show_progress(ui: &mut Ui, work: &Work) {
         }
     }
     if bytes > 0 {
-        ui.label(format!("{} read", size_label(bytes)));
+        ui.label(format!("{} read", size(bytes)));
     }
 }
 
@@ -481,7 +481,7 @@ fn show_detail(ui: &mut Ui, report: &Report, selection: usize) {
             ui.label(format!(
                 "{} bytes each · {} logical reclaimable",
                 group.size,
-                size_label(group.reclaimable_bytes)
+                size(group.reclaimable_bytes)
             ));
             show_digest(ui, &group.digest);
             egui::ScrollArea::vertical()
