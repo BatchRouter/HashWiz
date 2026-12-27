@@ -172,10 +172,15 @@ impl App {
             }
             let Some(report) = &report else {
                 if !busy {
-                    ui.label(
-                        egui::RichText::new("Results appear here after the operation finishes.")
-                            .color(wiz_ui::palette(ui.ctx()).muted),
-                    );
+                    // A box of its own, or the empty page sinks to the foot of the card.
+                    ui.allocate_ui(egui::vec2(ui.available_width(), 200.0), |ui| {
+                        let _ = Empty::new(
+                            mode.tab().1,
+                            "Results appear here",
+                            "after the operation finishes.",
+                        )
+                        .show(ui);
+                    });
                 }
                 return;
             };

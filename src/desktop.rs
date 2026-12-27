@@ -8,7 +8,7 @@ use wiz_base::size::size;
 use wiz_ui::settings::{
     SettingsPage, SettingsState, SettingsWindow, palette_card, settings_card, settings_view,
 };
-use wiz_ui::{Button, Header, Icon, Product, card, fonts, metrics};
+use wiz_ui::{Button, Empty, Header, Icon, Product, card, fonts, metrics};
 
 use crate::duplicates::{self, DuplicateReport};
 use crate::files::{self, Algorithm, HashReport, Skipped};
