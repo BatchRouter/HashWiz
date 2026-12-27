@@ -308,6 +308,8 @@ fn selectable_row(ui: &mut Ui, selected: bool, path: &str, value: &str) -> bool 
         let width = (ui.available_width() - value_width - ui.spacing().item_spacing.x).max(0.0);
         let row = egui::Button::selectable(selected, path)
             .truncate()
+            // The empty text at the right keeps the path at the left.
+            .right_text("")
             .min_size(egui::vec2(width, wiz_ui::CONTROL_HEIGHT));
         let clicked = ui
             .add_sized([width, wiz_ui::CONTROL_HEIGHT], row)
