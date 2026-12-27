@@ -78,15 +78,11 @@
           <a class="button" href="#usage">See commands</a>
         </div>
       </div>
-      <figure class="terminal" aria-label="HashWiz creates and verifies a checksum manifest for two backup files">
-        <figcaption>Verify a two-file backup</figcaption>
-        <pre tabindex="0"><code><span class="prompt">$</span> hwz create backup -o checksums.json
-Wrote 2 blake3 checksums to checksums.json.
-
-<span class="prompt">$</span> hwz check checksums.json --root backup
-ok  notes.txt
-ok  report.csv
-Checked 2 files using blake3.</code></pre>
+      <figure class="app-preview">
+        <a href="assets/app-preview.png" aria-label="View the full HashWiz desktop screenshot">
+          <img src="assets/app-preview.png" width="1130" height="750" alt="HashWiz showing two photos with the same content in a demo folder" style="display:block;max-width:100%;height:auto" fetchpriority="high">
+        </a>
+        <figcaption>Two identical files in a demo folder. <a href="assets/app-preview.png">View full size</a></figcaption>
       </figure>
     </div>
   </section>
@@ -112,6 +108,16 @@ Checked 2 files using blake3.</code></pre>
     <section class="section" id="usage" aria-labelledby="usage-title">
       <h2 id="usage-title">Check copies and duplicates</h2>
       <div class="example-grid">
+        <figure class="terminal" aria-label="HashWiz creates and verifies a checksum manifest for two backup files">
+        <figcaption>Verify a two-file backup</figcaption>
+        <pre tabindex="0"><code><span class="prompt">$</span> hwz create backup -o checksums.json
+Wrote 2 blake3 checksums to checksums.json.
+
+<span class="prompt">$</span> hwz check checksums.json --root backup
+ok  notes.txt
+ok  report.csv
+Checked 2 files using blake3.</code></pre>
+      </figure>
         <article class="example">
           <h3>Compute SHA-256</h3>
           <p>Hash a file or directory with the algorithm your workflow expects.</p>
