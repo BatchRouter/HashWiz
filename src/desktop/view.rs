@@ -176,8 +176,8 @@ impl App {
                     ui.allocate_ui(egui::vec2(ui.available_width(), 200.0), |ui| {
                         let _ = Empty::new(
                             mode.tab().1,
-                            "Results appear here",
-                            "after the operation finishes.",
+                            "No results yet",
+                            "They appear here after the operation finishes.",
                         )
                         .show(ui);
                     });
