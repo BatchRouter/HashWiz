@@ -4,7 +4,7 @@ name = "HashWiz"
 id = "com.batchrouter.HashWiz"
 publisher = "BatchRouter <hello@batchrouter.com>"
 publisher-url = "https://batchrouter.com"
-git-libraries = ["BatchRouter/CoreWiz"]
+git-libraries = ["BatchRouter/CoreWiz", "BatchRouter/DesignWiz"]
 commands = ["hwz"]
 window = "hashwiz-desktop"
 # StartWiz, Scoop and the install scripts know the archives by these names.
@@ -21,6 +21,10 @@ section = "utils"
 [windows]
 # Never change it: an update finds the installed copy by this id.
 id = "45198B8E-6EF8-40C9-ADEC-56EF178AFFAC"
+
+[install]
+website = true
+optional = ["hwz"] # The first releases have only hashwiz.
 
 [test]
 desktop-command = "hwz desktop"
