@@ -5,8 +5,10 @@ use std::time::Duration;
 use anyhow::Result;
 use eframe::egui::{self, Frame, Key, Margin, Modifiers, Ui};
 use wiz_base::size::size;
-use wiz_ui::settings::{SettingsPage, SettingsState, settings_card, settings_view};
-use wiz_ui::{Button, Header, Icon, Product, fonts, metrics};
+use wiz_ui::settings::{
+    SettingsPage, SettingsState, SettingsWindow, palette_card, settings_card, settings_view,
+};
+use wiz_ui::{Button, Header, Icon, Product, card, fonts, metrics};
 
 use crate::duplicates::{self, DuplicateReport};
 use crate::files::{self, Algorithm, HashReport, Skipped};
@@ -139,7 +141,6 @@ struct App {
     workspaces: [Workspace; 4],
     running: Option<Job>,
     settings: Option<SettingsState>,
-    settings_error: Option<String>,
     close_after_job: bool,
 }
 

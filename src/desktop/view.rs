@@ -6,7 +6,7 @@ impl App {
         let (heading, description, action, icon) = mode.task();
         let working = self.running.is_some();
         let ctx = ui.ctx().clone();
-        panel(ui, |ui| {
+        card(ui, None, |ui| {
             ui.label(fonts::heading(ui.ctx(), heading).size(25.0));
             ui.label(description);
             ui.add_space(metrics::GAP);
@@ -145,7 +145,7 @@ impl App {
         let ctx = ui.ctx().clone();
         let report = self.current().result.clone();
         let busy = self.running.is_some();
-        panel(ui, |ui| {
+        card(ui, None, |ui| {
             ui.horizontal_wrapped(|ui| {
                 let heading = if report.is_some() && self.current().dirty {
                     "Previous results"
@@ -244,96 +244,30 @@ impl App {
         let Some(mut navigation) = self.settings.take() else {
             return;
         };
-        let response = egui::Modal::new(egui::Id::new("hashwiz_settings"))
-            .frame(Frame::popup(&ctx.global_style()).inner_margin(Margin::same(16)))
-            .show(ctx, |ui| {
-                let area = ctx.content_rect().size();
-                ui.set_width((area.x - 56.0).min(660.0));
-                ui.set_height((area.y - 56.0).min(390.0));
-                let close = ui
-                    .horizontal(|ui| {
-                        ui.label(fonts::heading(ctx, "Settings").size(22.0));
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.add(Button::quiet(Icon::Close, "Close")).clicked()
-                        })
-                        .inner
-                    })
-                    .inner;
-                settings_view(ui, &mut navigation, &PAGES, |ui, page| {
-                    if page == "appearance" {
-                        settings_card(
-                            ui,
-                            "Palette",
-                            Some("This palette applies across Wiz desktop apps."),
-                            |ui| {
-                                let selected = wiz_ui::theme::selected(ctx);
-                                let mut pending = selected;
-                                egui::ComboBox::from_id_salt("hashwiz_palette")
-                                    .selected_text(
-                                        selected.map_or("Product defaults", Product::name),
-                                    )
-                                    .show_ui(ui, |ui| {
-                                        ui.selectable_value(&mut pending, None, "Product defaults");
-                                        for product in Product::ALL {
-                                            ui.selectable_value(
-                                                &mut pending,
-                                                Some(product),
-                                                product.name(),
-                                            );
-                                        }
-                                    });
-                                if pending != selected {
-                                    match wiz_ui::theme::write(pending) {
-                                        Ok(()) => {
-                                            self.settings_error = None;
-                                            wiz_ui::theme::apply(ctx, PRODUCT, pending);
-                                        }
-                                        Err(error) => {
-                                            self.settings_error =
-                                                Some(format!("Could not save the palette: {error}"))
-                                        }
-                                    }
-                                }
-                                if let Some(error) = &self.settings_error {
-                                    ui.colored_label(ui.visuals().error_fg_color, error);
-                                }
-                            },
-                        );
+        let close = SettingsWindow::new().show(ctx, |ui| {
+            settings_view(ui, &mut navigation, &PAGES, |ui, page| {
+                if page == "appearance" {
+                    palette_card(ui, PRODUCT);
+                } else {
+                    let command = if cfg!(target_os = "macos") {
+                        "Command"
                     } else {
-                        let command = if cfg!(target_os = "macos") {
-                            "Command"
-                        } else {
-                            "Ctrl"
-                        };
-                        settings_card(ui, "Shortcuts", None, |ui| {
-                            ui.label(format!("{command}+O  Choose files or a manifest"));
-                            ui.label(format!("{command}+Shift+O  Choose folders"));
-                            ui.label(format!("{command}+Enter  Run the current operation"));
-                            ui.label("Escape  Cancel a running operation");
-                            ui.label(format!("{command}+,  Open settings"));
-                        });
-                    }
-                });
-                close
+                        "Ctrl"
+                    };
+                    settings_card(ui, "Shortcuts", None, |ui| {
+                        ui.label(format!("{command}+O  Choose files or a manifest"));
+                        ui.label(format!("{command}+Shift+O  Choose folders"));
+                        ui.label(format!("{command}+Enter  Run the current operation"));
+                        ui.label("Escape  Cancel a running operation");
+                        ui.label(format!("{command}+,  Open settings"));
+                    });
+                }
             });
-        if !response.inner && !response.should_close() {
+        });
+        if !close {
             self.settings = Some(navigation);
         }
     }
-}
-
-fn panel(ui: &mut Ui, contents: impl FnOnce(&mut Ui)) {
-    let palette = wiz_ui::palette(ui.ctx());
-    let width = ui.available_width();
-    Frame::new()
-        .fill(palette.panel)
-        .stroke(egui::Stroke::new(1.0_f32, palette.line))
-        .corner_radius(10)
-        .inner_margin(Margin::same(metrics::CARD_PADDING as i8))
-        .show(ui, |ui| {
-            ui.set_width((width - metrics::CARD_PADDING * 2.0 - 2.0).max(0.0));
-            contents(ui);
-        });
 }
 
 fn path_rows(ui: &mut Ui, paths: &[PathBuf]) -> Option<usize> {
@@ -411,26 +345,21 @@ fn show_progress(ui: &mut Ui, work: &Work) {
 }
 
 fn show_notice(ui: &mut Ui, notice: &Notice) {
-    match notice {
-        Notice::Info(message) => {
-            ui.label(message);
-        }
+    let _ = match notice {
+        Notice::Info(message) => wiz_ui::Notice::info(message).show(ui),
         Notice::Error(message) => {
-            ui.colored_label(ui.visuals().error_fg_color, "Operation failed");
-            ui.label(message);
+            wiz_ui::Notice::error(&format!("Operation failed\n{message}")).show(ui)
         }
-    }
+    };
 }
 
 fn show_skipped(ui: &mut Ui, skipped: &[Skipped]) {
     ui.add_space(metrics::GAP);
-    ui.colored_label(
-        ui.visuals().warn_fg_color,
-        format!(
-            "Results are incomplete. {} could not be read.",
-            count_label(skipped.len(), "file or folder", "files or folders")
-        ),
-    );
+    let _ = wiz_ui::Notice::warning(&format!(
+        "Results are incomplete. {} could not be read.",
+        count_label(skipped.len(), "file or folder", "files or folders")
+    ))
+    .show(ui);
     egui::ScrollArea::vertical()
         .id_salt("skipped")
         .max_height(100.0)
