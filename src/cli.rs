@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::io::{self, BufWriter, Write};
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
@@ -6,6 +7,7 @@ use std::process::ExitCode;
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use serde::Serialize;
+use wiz_base::terminal;
 
 use crate::files::Algorithm;
 use crate::{duplicates, files, manifest, work::Work};
@@ -71,28 +73,14 @@ fn json_report(out: &mut impl Write, report: &impl Serialize) -> Result<()> {
     Ok(())
 }
 
-fn readable_path(path: &str) -> String {
-    if path.chars().any(char::is_control) {
-        return format!("{path:?}");
-    }
-    path.to_owned()
+/// A name from disk or a manifest, quoted if it could steer a terminal or mislead.
+fn readable_path(path: &str) -> Cow<'_, str> {
+    terminal::quoted(path)
 }
 
-/// Error messages can quote names from a manifest, so escape their control characters.
+/// Error messages can quote names from a manifest, so escape what could steer a terminal.
 fn diagnostic(error: &anyhow::Error) -> String {
-    escape(&format!("{error:#}"))
-}
-
-fn escape(message: &str) -> String {
-    let mut text = String::new();
-    for ch in message.chars() {
-        if ch.is_control() {
-            text.extend(ch.escape_default());
-        } else {
-            text.push(ch);
-        }
-    }
-    text
+    terminal::escape(&format!("{error:#}"), &[]).into_owned()
 }
 
 /// Says on stderr what the results leave out. True when they are complete.
@@ -105,7 +93,7 @@ fn complete(out: &mut impl Write, skipped: &[files::Skipped]) -> Result<bool> {
         eprintln!(
             "Skipped {}: {}",
             readable_path(&skip.path),
-            escape(&skip.reason)
+            terminal::escape(&skip.reason, &[])
         );
     }
     eprintln!(
