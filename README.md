@@ -81,6 +81,8 @@ Keep the manifest with the tree to check files after a move. With the manifest s
 
 ## Features
 
+In builds with DesignWiz 0.9 or later, settings groups have borders by default. To hide them in HashWiz and other compatible Wiz apps, turn off **Show settings borders** in [ShellWiz](https://batchrouter.github.io/ShellWiz/) under **Themes**.
+
 Both executable names are installed. Use **hwz** for new commands. Existing **hashwiz** commands and their JSON output continue to work. Calling either executable without a subcommand prints CLI usage and does not read piped input. **hwz --help** lists the available subcommands.
 
 - **Hash** one file, multiple paths, or directory trees. Choose BLAKE3 (default) or SHA-256 with `--algorithm`. HashWiz streams files and uses workers across files. The default worker cap is eight, and `--jobs 1` runs serially.
