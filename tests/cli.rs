@@ -175,7 +175,7 @@ fn two_case_variants_need_two_directory_entries() {
     let root = dir.path();
     fs::create_dir(root.join("Docs")).unwrap();
     fs::write(root.join("Docs/Name"), "abc").unwrap();
-    let record = |path| json!({"path": path, "size": 3, "digest": SHA256_ABC});
+    let record = |path: &str| json!({"path": path, "size": 3, "digest": SHA256_ABC});
     let check = |other: &str, code| {
         let manifest = json!({
             "version": 1, "algorithm": "sha256",
