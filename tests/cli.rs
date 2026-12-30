@@ -170,6 +170,42 @@ fn verifies_relocated_manifest_and_reports_all_changed_paths() {
 }
 
 #[test]
+fn two_case_variants_need_two_directory_entries() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::create_dir(root.join("Docs")).unwrap();
+    fs::write(root.join("Docs/Name"), "abc").unwrap();
+    let record = |path| json!({"path": path, "size": 3, "digest": SHA256_ABC});
+    let check = |other: &str, code| {
+        let manifest = json!({
+            "version": 1, "algorithm": "sha256",
+            "files": [record("Docs/Name"), record(other)]
+        });
+        fs::write(root.join("list.json"), manifest.to_string()).unwrap();
+        report(run(root, &["check", "--json", "list.json"]), code)
+    };
+    let report = check("Docs/name", 1);
+    assert_eq!(report["ok"], false);
+    assert_eq!(report["files"][0]["status"], "ok");
+    if root.join("Docs/name").exists() {
+        assert_eq!(report["files"][1]["status"], "error");
+        assert!(
+            report["files"][1]["detail"]
+                .as_str()
+                .unwrap()
+                .contains("same destination name")
+        );
+    } else {
+        assert_eq!(report["files"][1]["status"], "missing");
+        fs::hard_link(root.join("Docs/Name"), root.join("Docs/name")).unwrap();
+        assert_eq!(check("Docs/name", 0)["ok"], true);
+    }
+    // A hard link with a separate directory entry is a valid second name.
+    fs::hard_link(root.join("Docs/Name"), root.join("Docs/Other")).unwrap();
+    assert_eq!(check("Docs/Other", 0)["ok"], true);
+}
+
+#[test]
 fn rejects_unsafe_or_malformed_manifest_before_file_checks() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();

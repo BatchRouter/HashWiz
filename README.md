@@ -4,11 +4,11 @@
 
 ## Install
 
-**[Download the universal installer for HashWiz (.ewz)](https://github.com/BatchRouter/StartWiz/releases/latest/download/StartWiz-Setup.ewz)**
+**[Download the universal installer for HashWiz (.ewz)](https://github.com/BatchRouter/HashWiz/releases/latest/download/HashWiz-Setup.ewz)**
 
 Windows, macOS and Linux, on x64 and ARM64.
 
-Open the file with [ExeWiz](https://batchrouter.github.io/ExeWiz/). In StartWiz, tick HashWiz and choose Install. You can also use a native download below. [Installer SHA-256 checksums](https://github.com/BatchRouter/StartWiz/releases/latest/download/SHA256SUMS)
+Open the file with [ExeWiz](https://batchrouter.github.io/ExeWiz/). For several apps at once, use [StoreWiz](https://batchrouter.github.io/StoreWiz/). [Installer SHA-256 checksums](https://github.com/BatchRouter/HashWiz/releases/latest/download/SHA256SUMS)
 
 
 ---
@@ -22,7 +22,7 @@ scoop install https://raw.githubusercontent.com/BatchRouter/StartWiz/main/bucket
 **macOS and Linux · Terminal**
 
 ```sh
-installer=$(curl -q -fsSL --proto '=https' --proto-redir '=https' https://batchrouter.github.io/HashWiz/install.sh) && [ -n "$installer" ] && sh -c "$installer" sh v0.3.3
+installer=$(curl -q -fsSL --proto '=https' --proto-redir '=https' https://batchrouter.github.io/HashWiz/install.sh) && [ -n "$installer" ] && sh -c "$installer" sh v0.3.4
 ```
 
 <details>
@@ -32,12 +32,12 @@ Download and run the standalone Windows installer from a folder where you can sa
 
 ```powershell
 Invoke-WebRequest 'https://batchrouter.github.io/HashWiz/install.ps1' -UseBasicParsing -OutFile install.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 v0.3.3
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 v0.3.4
 ```
 
 Add `%LOCALAPPDATA%\HashWiz` to PATH after using the standalone Windows installer. Add `${XDG_BIN_HOME:-$HOME/.local/bin}` to `PATH` on macOS and Linux to run `hwz` by name. With Rust installed, run `cargo install --locked --path .` from a checkout to install into Cargo's binary directory.
 
-The scripts are also in each release: [install.sh](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/install.sh) and [install.ps1](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/install.ps1).
+The scripts are also in each release: [install.sh](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/install.sh) and [install.ps1](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/install.ps1).
 
 </details>
 
@@ -45,14 +45,14 @@ The scripts are also in each release: [install.sh](https://github.com/BatchRoute
 
 | System | Installer | Without installing |
 | --- | --- | --- |
-| Every system, with [ExeWiz](https://github.com/BatchRouter/ExeWiz) | [HashWiz-Setup.ewz](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/HashWiz-Setup.ewz) |  |
-| Windows x64 | [Setup](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/hashwiz-windows-x64-setup.exe) | [ZIP](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/hashwiz-0.3.3-x86_64-pc-windows-msvc.zip) |
-| Windows ARM64 | [Setup](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/hashwiz-windows-arm64-setup.exe) | [ZIP](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/hashwiz-0.3.3-aarch64-pc-windows-msvc.zip) |
-| macOS 11 or later | [Disk image](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/hashwiz-macos-universal.dmg), [Package](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/hashwiz-macos-universal.pkg) | [Apple silicon](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/hashwiz-0.3.3-aarch64-apple-darwin.tar.gz), [Intel](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/hashwiz-0.3.3-x86_64-apple-darwin.tar.gz) |
-| Linux x64 | [DEB](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/hashwiz-linux-x64.deb), [RPM](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/hashwiz-linux-x64.rpm) | [AppImage](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/hashwiz-linux-x64.AppImage), [tar.gz](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/hashwiz-0.3.3-x86_64-unknown-linux-gnu.tar.gz) |
-| Linux ARM64 | [DEB](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/hashwiz-linux-arm64.deb), [RPM](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/hashwiz-linux-arm64.rpm) | [AppImage](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/hashwiz-linux-arm64.AppImage), [tar.gz](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/hashwiz-0.3.3-aarch64-unknown-linux-gnu.tar.gz) |
+| Every system, with [ExeWiz](https://github.com/BatchRouter/ExeWiz) | [HashWiz-Setup.ewz](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/HashWiz-Setup.ewz) |  |
+| Windows x64 | [Setup](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/hashwiz-windows-x64-setup.exe) | [ZIP](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/hashwiz-0.3.4-x86_64-pc-windows-msvc.zip) |
+| Windows ARM64 | [Setup](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/hashwiz-windows-arm64-setup.exe) | [ZIP](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/hashwiz-0.3.4-aarch64-pc-windows-msvc.zip) |
+| macOS 11 or later | [Disk image](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/hashwiz-macos-universal.dmg), [Package](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/hashwiz-macos-universal.pkg) | [Apple silicon](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/hashwiz-0.3.4-aarch64-apple-darwin.tar.gz), [Intel](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/hashwiz-0.3.4-x86_64-apple-darwin.tar.gz) |
+| Linux x64 | [DEB](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/hashwiz-linux-x64.deb), [RPM](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/hashwiz-linux-x64.rpm) | [AppImage](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/hashwiz-linux-x64.AppImage), [tar.gz](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/hashwiz-0.3.4-x86_64-unknown-linux-gnu.tar.gz) |
+| Linux ARM64 | [DEB](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/hashwiz-linux-arm64.deb), [RPM](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/hashwiz-linux-arm64.rpm) | [AppImage](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/hashwiz-linux-arm64.AppImage), [tar.gz](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/hashwiz-0.3.4-aarch64-unknown-linux-gnu.tar.gz) |
 
-The Windows setup, DEB and RPM put HashWiz in the app menu and `hwz` on your `PATH`. On macOS the disk image and the package have the app. The package also puts the commands on your `PATH`, and the archives have the commands only. [SHA256SUMS](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.3/SHA256SUMS) lists the checksum of every file. The programs are not signed by Microsoft or Apple, so your system can warn when you open one. On Linux you need glibc 2.35 or later and OpenGL.
+The Windows setup, DEB and RPM put HashWiz in the app menu and `hwz` on your `PATH`. On macOS the disk image and the package have the app. The package also puts the commands on your `PATH`, and the archives have the commands only. [SHA256SUMS](https://github.com/BatchRouter/HashWiz/releases/download/v0.3.4/SHA256SUMS) lists the checksum of every file. The programs are not signed by Microsoft or Apple, so your system can warn when you open one. On Linux you need glibc 2.35 or later and OpenGL.
 
 [Website](https://batchrouter.github.io/HashWiz/) · [Downloads](https://github.com/BatchRouter/HashWiz/releases) · [Docs](https://batchrouter.github.io/DocWiz/hashwiz/) · [Contribute](CONTRIBUTING.md)
 
@@ -87,7 +87,7 @@ Both executable names are installed. Use **hwz** for new commands. Existing **ha
 
 - **Hash** one file, multiple paths, or directory trees. Choose BLAKE3 (default) or SHA-256 with `--algorithm`. HashWiz streams files and uses workers across files. The default worker cap is eight, and `--jobs 1` runs serially.
 - **Create** writes a versioned JSON manifest with an algorithm, byte sizes, digests, and relative paths. It refuses to overwrite an existing output file. For a single-file input, the manifest path is relative to that file's containing directory. For a directory input, paths are relative to that directory. An empty directory gives a manifest without files, which **Verify** rejects.
-- **Check** verifies listed files and reports missing paths, size changes, digest changes, and read errors. A manifest that lists no files is an error. It uses the manifest's algorithm. An explicitly supplied `--algorithm` has to match. Files added to the tree after creation are outside the manifest's coverage.
+- **Check** verifies listed files and reports missing paths, size changes, digest changes, and read errors. A manifest that lists no files is an error. It uses the manifest's algorithm. An explicitly supplied `--algorithm` has to match. Two entries such as `Name` and `name` must resolve to distinct names on the destination. Files added to the tree after creation are outside the manifest's coverage.
 - **Duplicates** buckets by size, hashes same-size candidates, then streams their contents for exact comparison. Hard-link aliases are counted once. Each group reports the total logical size of the extra copies. Actual disk-space recovery depends on links elsewhere, compression, sparse files, snapshots, and filesystem deduplication. The command only reads files.
 
 When **Hash** or **Duplicates** cannot read a file or folder, or a file changes while being read, it finishes the rest and lists what it skipped (`skipped` in JSON). **Create** stops instead, so that a manifest never leaves files out.
