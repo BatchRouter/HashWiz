@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File, Metadata};
 use std::io::{self, BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
@@ -257,6 +257,39 @@ fn check_file(
     Ok((CheckStatus::Ok, None))
 }
 
+// Only resolve names when the manifest actually contains case variants.
+// A case-sensitive tree may have both, including two distinct hard links.
+fn check_aliases(root: &Path, files: &mut [FileCheck], work: &Work) -> Result<()> {
+    let mut first = BTreeMap::new();
+    let mut candidates = BTreeSet::new();
+    for (index, file) in files.iter().enumerate() {
+        work.check()?;
+        if file.status == CheckStatus::Ok
+            && let Some(previous) = first.insert(file.path.to_uppercase(), index)
+        {
+            candidates.extend([previous, index]);
+        }
+    }
+    let mut names = BTreeMap::new();
+    for index in candidates {
+        work.check()?;
+        let file = &mut files[index];
+        match root.join(&file.path).canonicalize() {
+            Ok(path) => {
+                if let Some(other) = names.insert(path, file.path.clone()) {
+                    file.status = CheckStatus::Error;
+                    file.detail = Some(format!("same destination name as {other:?}"));
+                }
+            }
+            Err(error) => {
+                file.status = CheckStatus::Error;
+                file.detail = Some(format!("could not resolve file name: {error}"));
+            }
+        }
+    }
+    Ok(())
+}
+
 pub fn check(
     path: &Path,
     root: Option<&Path>,
@@ -296,6 +329,7 @@ pub fn check(
         })
         .collect::<Result<Vec<_>>>()?;
 
+    drop(seen);
     let root: PathBuf = root.unwrap_or_else(|| parent(path)).components().collect();
     // The root itself may be a link, as /tmp is on macOS. Links below it are refused.
     let root = root
@@ -303,7 +337,7 @@ pub fn check(
         .with_context(|| format!("inspect root {root:?}"))?;
     ensure!(root.is_dir(), "expected a directory at {root:?}");
     work.phase("Verifying listed files", Some(entries.len()));
-    let files = files::map_parallel(&entries, jobs, |&(record, digest)| {
+    let mut files = files::map_parallel(&entries, jobs, |&(record, digest)| {
         work.check()?;
         let (status, detail) = match check_file(&root, record, digest, manifest.algorithm, work) {
             Ok(result) => result,
@@ -320,6 +354,7 @@ pub fn check(
         })
     })?;
     work.check()?;
+    check_aliases(&root, &mut files, work)?;
     let ok = files.iter().all(|file| file.status == CheckStatus::Ok);
     Ok(CheckReport {
         algorithm: manifest.algorithm,
